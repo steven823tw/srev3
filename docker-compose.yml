@@ -1,0 +1,84 @@
+# V3.1 SRE Platform — Local Development Environment
+# Usage: docker compose up -d
+
+version: "3.9"
+
+services:
+  # ── PostgreSQL 16 with TimescaleDB ──────────────────────────────
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    container_name: v31-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: v31_sre
+      POSTGRES_USER: v31
+      POSTGRES_PASSWORD: v31_dev_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U v31 -d v31_sre"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis 7 (Cache + Queue) ────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: v31-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend (FastAPI) ──────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: v31-backend
+    restart: unless-stopped
+    ports:
+      - "8688:8688"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://v31:v31_dev_password@postgres:5432/v31_sre
+      REDIS_URL: redis://redis:6379/0
+      APP_ENV: development
+      APP_DEBUG: "true"
+      LOG_LEVEL: DEBUG
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8688 --reload
+
+  # ── Frontend (Vite Dev Server) ─────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: v31-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev -- --host 0.0.0.0
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
