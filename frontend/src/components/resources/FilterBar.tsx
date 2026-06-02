@@ -1,5 +1,6 @@
 import { useFilterStore } from "@/stores/filterStore";
 import { PLATFORMS } from "@/utils/constants";
+import { getPlatformTypeInfo } from "@/lib/utils";
 import { Search, X } from "lucide-react";
 
 /** Filter controls for the resources list */

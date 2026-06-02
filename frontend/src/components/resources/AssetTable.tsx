@@ -36,8 +36,8 @@ export function AssetTable({ assets, isLoading, selectedIds, onSelect, onSelectA
       case "name": return a.name.localeCompare(b.name) * order;
       case "platform": return a.platform.localeCompare(b.platform) * order;
       case "status": return a.status.localeCompare(b.status) * order;
-      case "cpu": return (a.cpu.percent - b.cpu.percent) * order;
-      case "memory": return (a.memory.percent - b.memory.percent) * order;
+      case "cpu": return ((a.cpu?.percent ?? 0) - (b.cpu?.percent ?? 0)) * order;
+      case "memory": return ((a.memory?.percent ?? 0) - (b.memory?.percent ?? 0)) * order;
       default: return 0;
     }
   });

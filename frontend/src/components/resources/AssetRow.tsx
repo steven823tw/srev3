@@ -1,4 +1,5 @@
 import { cn } from "@/utils/cn";
+import { getPlatformTypeInfo } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { Asset } from "@/types/asset";
@@ -65,15 +66,15 @@ export function AssetRow({ asset, isSelected, onSelect, onClick }: AssetRowProps
 
       {/* CPU */}
       <td className="px-4 py-3">
-        <span className={cn("text-sm", asset.cpu.percent >= 80 ? "text-danger" : asset.cpu.percent >= 60 ? "text-warning" : "text-text-primary")}>
-          {asset.cpu.percent}%
+        <span className={cn("text-sm", (asset.cpu?.percent ?? 0) >= 80 ? "text-danger" : (asset.cpu?.percent ?? 0) >= 60 ? "text-warning" : "text-text-primary")}>
+          {asset.cpu?.percent ?? 0}%
         </span>
       </td>
 
       {/* Memory */}
       <td className="px-4 py-3">
-        <span className={cn("text-sm", asset.memory.percent >= 80 ? "text-danger" : asset.memory.percent >= 60 ? "text-warning" : "text-text-primary")}>
-          {asset.memory.percent}%
+        <span className={cn("text-sm", (asset.memory?.percent ?? 0) >= 80 ? "text-danger" : (asset.memory?.percent ?? 0) >= 60 ? "text-warning" : "text-text-primary")}>
+          {asset.memory?.percent ?? 0}%
         </span>
       </td>
 

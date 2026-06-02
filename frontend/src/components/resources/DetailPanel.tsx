@@ -108,16 +108,16 @@ export function DetailPanel({ asset, isLoading, onClose }: DetailPanelProps) {
                   <StatusDot status={asset.status} size="lg" />
                   <div>
                     <p className="text-sm font-medium text-text-primary capitalize">{asset.status}</p>
-                    <p className="text-xs text-text-secondary">{asset.platform} / {asset.os}</p>
+                    <p className="text-xs text-text-secondary">{asset.platform} / {asset.os ?? "Unknown"}</p>
                   </div>
                 </div>
 
                 {/* Resource metrics */}
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { label: "CPU", metric: asset.cpu },
-                    { label: "Memory", metric: asset.memory },
-                    { label: "Storage", metric: asset.storage },
+                    { label: "CPU", metric: asset.cpu ?? { used: 0, total: 0, percent: 0 } },
+                    { label: "Memory", metric: asset.memory ?? { used: 0, total: 0, percent: 0 } },
+                    { label: "Storage", metric: asset.storage ?? { used: 0, total: 0, percent: 0 } },
                   ].map(({ label, metric }) => (
                     <div key={label} className="rounded-lg border border-border bg-bg-tertiary p-3 text-center">
                       <p className="text-xs text-text-secondary">{label}</p>
@@ -134,10 +134,10 @@ export function DetailPanel({ asset, isLoading, onClose }: DetailPanelProps) {
                 {/* Details */}
                 <div className="space-y-2">
                   {[
-                    { label: "IP", value: asset.ip },
-                    { label: "Cluster", value: asset.cluster },
-                    { label: "Last Seen", value: formatDateTime(asset.lastSeen) },
-                    { label: "Created", value: formatDateTime(asset.createdAt) },
+                    { label: "IP", value: asset.ip ?? asset.ip_address ?? "N/A" },
+                    { label: "Cluster", value: asset.cluster ?? asset.location ?? "N/A" },
+                    { label: "Last Seen", value: formatDateTime(asset.lastSeen ?? asset.updated_at) },
+                    { label: "Created", value: formatDateTime(asset.createdAt ?? asset.created_at) },
                   ].map(({ label, value }) => (
                     <div key={label} className="flex justify-between text-sm">
                       <span className="text-text-secondary">{label}</span>
