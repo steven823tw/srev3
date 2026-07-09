@@ -60,7 +60,7 @@ export async function getResources(
   if (filters.status) params["status"] = filters.status;
   if (filters.page) params["page"] = filters.page;
   if (filters.pageSize) params["limit"] = filters.pageSize;
-  return httpClient.get<PaginatedResponse<Asset>>("/resources", params);
+  return httpClient.get<PaginatedResponse<Asset>>("/resources", { params });
 }
 
 /** 获取资源统计 */
