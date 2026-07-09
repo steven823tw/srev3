@@ -59,7 +59,7 @@ export async function getResources(
   if (filters.type) params["asset_type"] = filters.type;
   if (filters.status) params["status"] = filters.status;
   if (filters.page) params["page"] = filters.page;
-  if (filters.pageSize) params["limit"] = filters.pageSize;
+  if (filters.pageSize) params["page_size"] = filters.pageSize;
   return httpClient.get<PaginatedResponse<Asset>>("/resources", { params });
 }
 
