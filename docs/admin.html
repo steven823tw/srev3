@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SREv4 系统管理手册</title>
+<style>
+:root{--bg:#0f1117;--sb:#1a1d27;--bg2:#242833;--card:#1e2230;--brd:#2d3348;--tp:#e4e6f0;--ts:#9ca3b8;--tm:#6b7394;--ab:#3b82f6;--ac:#06b6d4;--ag:#10b981;--ao:#f59e0b;--ar:#ef4444;--ap:#8b5cf6;--cb:#151722}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:16px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--tp);line-height:1.7;display:flex;min-height:100vh}
+.sb{width:280px;min-width:280px;background:var(--sb);color:var(--ts);position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:100;border-right:1px solid var(--brd)}
+.sb-hdr{padding:24px 20px 16px;border-bottom:1px solid var(--brd)}
+.sb-lg{display:flex;align-items:center;gap:12px}
+.sb-ico{width:36px;height:36px;background:linear-gradient(135deg,var(--ac),var(--ab));border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff}
+.sb-txt{font-size:15px;font-weight:600;color:#fff}
+.sb-ver{font-size:11px;color:var(--ac);margin-top:2px;letter-spacing:.5px}
+.sb-sec{padding:16px 12px 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--tm)}
+.sb-nav{padding:0 8px}
+.sb-nav a{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:4px;color:var(--ts);text-decoration:none;font-size:13.5px;transition:all .15s;margin-bottom:1px}
+.sb-nav a:hover{background:var(--bg2);color:#fff}
+.main{margin-left:280px;flex:1;min-width:0}
+.ct{max-width:960px;margin:0 auto;padding:48px 40px 80px}
+.ph{margin-bottom:48px;padding-bottom:24px;border-bottom:1px solid var(--brd)}
+.pt{font-size:32px;font-weight:700;color:var(--tp);margin-bottom:8px;background:linear-gradient(135deg,var(--ac),var(--ab));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ps{font-size:16px;color:var(--ts)}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:500;background:rgba(6,182,212,.15);color:var(--ac);border:1px solid rgba(6,182,212,.3);margin-right:6px}
+h1{font-size:26px;font-weight:700;margin:48px 0 16px;padding-bottom:12px;border-bottom:2px solid var(--brd);color:var(--tp);scroll-margin-top:20px}
+h2{font-size:20px;font-weight:600;margin:40px 0 14px;color:var(--ac);scroll-margin-top:20px}
+h3{font-size:17px;font-weight:600;margin:32px 0 12px;color:var(--tp)}
+h4{font-size:14.5px;font-weight:600;margin:24px 0 10px;color:var(--tp)}
+p{margin-bottom:14px;color:var(--ts)}
+strong{color:var(--tp);font-weight:600}
+ul,ol{padding-left:20px;margin-bottom:14px;color:var(--ts)}
+li{margin-bottom:4px}
+.tag-list{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tag{background:var(--bg2);border:1px solid var(--brd);padding:4px 12px;border-radius:16px;font-size:12px;color:var(--ts)}
+.tw{overflow-x:auto;margin:16px 0 24px;border-radius:8px;border:1px solid var(--brd)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead{background:var(--bg2)}
+th{padding:12px 16px;text-align:left;font-weight:600;color:var(--tp);border-bottom:2px solid var(--brd);white-space:nowrap}
+td{padding:10px 16px;border-bottom:1px solid var(--brd);color:var(--ts)}
+tr:hover td{background:rgba(59,130,246,.04)}
+.cb{margin:16px 0;border-radius:8px;overflow:hidden;border:1px solid #2d3348}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--bg2);border-bottom:1px solid #2d3348}
+.cl2{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--ac)}
+pre{background:var(--cb);padding:20px;overflow-x:auto;font-family:"JetBrains Mono","Fira Code",monospace;font-size:13px;line-height:1.6;margin:0}
+code{font-family:"JetBrains Mono","Fira Code",monospace}
+p code,li code,td code{background:var(--bg2);padding:2px 6px;border-radius:4px;font-size:13px;color:var(--ac);border:1px solid var(--brd)}
+.kw{color:#c792ea}.st2{color:#c3e88d}.cm{color:#546e7a;font-style:italic}.fn{color:#82aaff}.nu{color:#f78c6c}.va{color:#f07178}.cl{color:#ffcb6b}
+.dg{background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:32px;margin:24px 0;overflow-x:auto}
+.dt{font-size:13px;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:20px}
+.ag{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;min-width:600px}
+.ab{background:var(--bg2);border:1px solid var(--brd);border-radius:8px;padding:16px;text-align:center;transition:all .2s}
+.ab:hover{border-color:var(--ab);box-shadow:0 0 20px rgba(59,130,246,.1)}
+.ab .ico{font-size:28px;margin-bottom:8px}.ab .lb{font-size:13px;font-weight:600;color:var(--tp)}.ab .ds{font-size:11px;color:var(--tm);margin-top:4px}
+.ab.acy{border-color:var(--ac);background:rgba(6,182,212,.06)}
+.ab.agn{border-color:var(--ag);background:rgba(16,185,129,.06)}
+.ab.apu{border-color:var(--ap);background:rgba(139,92,246,.06)}
+.ab.aor{border-color:var(--ao);background:rgba(245,158,11,.06)}
+.flow{display:flex;align-items:center;gap:0;min-width:700px}
+.fi{flex:1;background:var(--bg2);border:1px solid var(--brd);border-radius:8px;padding:14px 12px;text-align:center}
+.fi .fl{font-size:12px;font-weight:600;color:var(--ac)}.fi .fd{font-size:11px;color:var(--tm);margin-top:2px}
+.fa{padding:0 8px;color:var(--ab);font-size:20px;font-weight:bold}
+.er{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;min-width:600px}
+.et{background:var(--bg2);border:1px solid var(--brd);border-radius:8px;overflow:hidden}
+.en{background:rgba(59,130,246,.15);padding:8px 14px;font-size:12px;font-weight:700;color:var(--ab);border-bottom:1px solid var(--brd)}
+.ef{padding:5px 14px;font-size:12px;border-bottom:1px solid rgba(45,51,72,.5);display:flex;align-items:center;gap:6px}
+.ef:last-child{border-bottom:none}
+.ef .ky{font-size:10px;padding:1px 5px;border-radius:3px;font-weight:600}
+.k-pk{background:rgba(245,158,11,.2);color:var(--ao)}.k-fk{background:rgba(139,92,246,.2);color:var(--ap)}.k-nn{background:rgba(239,68,68,.2);color:var(--ar)}
+.ef .fn2{color:var(--tp);font-family:monospace}.ef .ft2{color:var(--tm);margin-left:auto;font-size:11px}
+.cg{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--brd);border-radius:8px;padding:20px;transition:all .2s}
+.card:hover{border-color:var(--ab)}
+.cti{font-size:14px;font-weight:600;color:var(--tp);margin-bottom:8px}
+.cbdy{font-size:13px;color:var(--ts)}
+.st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.st-ok{background:rgba(16,185,129,.15);color:var(--ag)}.st-dev{background:rgba(245,158,11,.15);color:var(--ao)}.st-par{background:rgba(59,130,246,.15);color:var(--ab)}
+.co{border-radius:8px;padding:16px 20px;margin:16px 0;border-left:4px solid;font-size:13.5px}
+.co .ct{font-weight:700;margin-bottom:6px;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+.ci2{background:rgba(59,130,246,.08);border-color:var(--ab)}.ci2 .ct{color:var(--ab)}
+.cw{background:rgba(245,158,11,.08);border-color:var(--ao)}.cw .ct{color:var(--ao)}
+.cd{background:rgba(239,68,68,.08);border-color:var(--ar)}.cd .ct{color:var(--ar)}
+.cg2{background:rgba(16,185,129,.08);border-color:var(--ag)}.cg2 .ct{color:var(--ag)}
+.steps{counter-reset:step;margin:16px 0}
+.step{position:relative;padding-left:48px;padding-bottom:24px;border-left:2px solid var(--brd);margin-left:16px}
+.step:last-child{border-left-color:transparent;padding-bottom:0}
+.step::before{counter-increment:step;content:counter(step);position:absolute;left:-15px;top:0;width:28px;height:28px;background:var(--ab);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.stp-t{font-size:14px;font-weight:600;color:var(--tp);margin-bottom:6px}.stp-c{font-size:13px;color:var(--ts)}
+.ftree{font-family:"JetBrains Mono","Fira Code",monospace;font-size:13px;line-height:1.8;background:var(--cb);border:1px solid #2d3348;border-radius:8px;padding:20px;margin:16px 0;overflow-x:auto}
+.ftree .fd{color:var(--ab);font-weight:600}.ftree .fl2{color:var(--ts)}.ftree .cm{color:var(--tm);font-style:italic}
+.mt{display:none;position:fixed;top:16px;left:16px;z-index:200;background:var(--sb);border:1px solid var(--brd);color:var(--tp);padding:8px 12px;border-radius:6px;cursor:pointer;font-size:18px}
+@media print{.sb{display:none}.main{margin-left:0}.ct{max-width:100%;padding:24px}.mt{display:none}body{background:#fff;color:#1a1a1a}pre{background:#f5f5f5;border:1px solid #ddd}}
+@media(max-width:1024px){.sb{transform:translateX(-100%)}.sb.open{transform:translateX(0)}.main{margin-left:0}.ct{padding:24px;padding-top:56px}.mt{display:block}.ag{grid-template-columns:repeat(2,1fr)}.er{grid-template-columns:repeat(2,1fr)}.cg{grid-template-columns:1fr}}
+@media(max-width:640px){.ct{padding:16px;padding-top:56px}.pt{font-size:24px}h1{font-size:22px}.ag{grid-template-columns:1fr}.er{grid-template-columns:1fr}.flow{flex-direction:column;min-width:auto}.fa{transform:rotate(90deg);padding:4px 0}}
+</style>
+
+<!-- Sidebar -->
+<nav class="sb">
+<div class="sb-hdr"><div class="sb-lg"><div class="sb-ico">S4</div><div><div class="sb-txt">SREv4</div><div class="sb-ver">管理手册 v1.0</div></div></div></div>
+<div class="sb-sec">目录</div>
+<div class="sb-nav">
+<a href="#a1">1. 系统架构</a>
+<a href="#a2">2. 安装与部署</a>
+<a href="#a21">2.1 开发环境安装</a>
+<a href="#a22">2.2 生产环境部署</a>
+<a href="#a23">2.3 系统要求</a>
+<a href="#a3">3. 数据库管理</a>
+<a href="#a31">3.1 数据模型</a>
+<a href="#a32">3.2 数据库迁移</a>
+<a href="#a33">3.3 备份与恢复</a>
+<a href="#a4">4. RBAC 权限管理</a>
+<a href="#a41">4.1 角色定义</a>
+<a href="#a42">4.2 权限矩阵</a>
+<a href="#a43">4.3 用户管理</a>
+<a href="#a5">5. 平台适配器框架</a>
+<a href="#a51">5.1 适配器架构</a>
+<a href="#a52">5.2 支持矩阵</a>
+<a href="#a53">5.3 添加新适配器</a>
+<a href="#a6">6. 安全配置</a>
+<a href="#a61">6.1 凭据加密</a>
+<a href="#a62">6.2 环境变量</a>
+<a href="#a7">7. 监控与告警</a>
+<a href="#a71">7.1 健康检查</a>
+<a href="#a72">7.2 日志管理</a>
+<a href="#a8">8. 故障排除</a>
+<a href="#a81">8.1 常见问题</a>
+<a href="#a82">8.2 调试模式</a>
+<a href="#a9">9. API 参考</a>
+<a href="#a91">9.1 认证</a>
+<a href="#a92">9.2 核心端点</a>
+<a href="#a10">10. 开发指南</a>
+<a href="#a101">10.1 项目结构</a>
+<a href="#a102">10.2 添加新功能</a>
+<a href="#a103">10.3 测试</a>
+</div>
+</nav>
+<!-- Main Content -->
+<div class="main"><div class="ct">
+<div class="ph">
+<div class="pt">SREv4 系统管理手册</div>
+<div class="ps">多平台 SRE 管理系统 — 完整部署、配置与开发指南</div>
+<div style="margin-top:12px"><span class="badge">v1.0</span><span class="badge" style="background:rgba(16,185,129,.15);color:var(--ag);border-color:rgba(16,185,129,.3)">最新</span></div>
+</div>
+
+<!-- 1. System Architecture -->
+<h1 id="a1">1. 系统架构</h1>
+
+<h2>1.1 技术栈</h2>
+<div class="tw"><table><thead><tr><th>层级</th><th>技术</th><th>版本</th><th>说明</th></tr></thead><tbody>
+<tr><td>后端框架</td><td><strong>FastAPI</strong></td><td>0.110+</td><td>异步 Web 框架</td></tr>
+<tr><td>ORM</td><td><strong>SQLAlchemy</strong></td><td>2.0+</td><td>异步 ORM</td></tr>
+<tr><td>数据库</td><td><strong>SQLite / PostgreSQL</strong></td><td>—</td><td>开发 / 生产</td></tr>
+<tr><td>迁移工具</td><td><strong>Alembic</strong></td><td>1.13+</td><td>数据库版本控制</td></tr>
+<tr><td>前端框架</td><td><strong>React</strong></td><td>18+</td><td>UI 组件库</td></tr>
+<tr><td>构建工具</td><td><strong>Vite</strong></td><td>5+</td><td>极速构建</td></tr>
+<tr><td>语言</td><td><strong>TypeScript</strong></td><td>5+</td><td>类型安全</td></tr>
+<tr><td>样式</td><td><strong>Tailwind CSS</strong></td><td>3+</td><td>原子化 CSS</td></tr>
+<tr><td>认证</td><td><strong>python-jose</strong></td><td>—</td><td>JWT 认证</td></tr>
+<tr><td>加密</td><td><strong>cryptography</strong></td><td>—</td><td>AES-256 加密</td></tr>
+<tr><td>日志</td><td><strong>structlog</strong></td><td>—</td><td>结构化日志</td></tr>
+<tr><td>服务器</td><td><strong>Uvicorn</strong></td><td>—</td><td>ASGI 服务器</td></tr>
+</tbody></table></div>
+
+<h2>1.2 系统组件图</h2>
+<div class="dg"><div class="dt">系统组件架构</div><div class="ag">
+<div class="ab acy"><div class="ico">&#128187;</div><div class="lb">前端层</div><div class="ds">React 18 + Vite 5<br>Tailwind CSS</div></div>
+<div class="ab agn"><div class="ico">&#9881;&#65039;</div><div class="lb">API 网关</div><div class="ds">FastAPI + Uvicorn<br>路由 / 中间件</div></div>
+<div class="ab apu"><div class="ico">&#128421;&#65039;</div><div class="lb">服务层</div><div class="ds">Services V2<br>业务逻辑</div></div>
+<div class="ab aor"><div class="ico">&#128268;</div><div class="lb">适配器框架</div><div class="ds">AdapterFactory<br>归一化接口</div></div>
+</div></div>
+
+<h2>1.3 数据流图</h2>
+<div class="dg"><div class="dt">请求数据流</div><div class="flow">
+<div class="fi"><div class="fl">用户请求</div><div class="fd">HTTP / WebSocket</div></div>
+<div class="fa">&#10132;</div>
+<div class="fi"><div class="fl">Nginx</div><div class="fd">反向代理 / SSL</div></div>
+<div class="fa">&#10132;</div>
+<div class="fi"><div class="fl">FastAPI</div><div class="fd">认证 / 路由</div></div>
+<div class="fa">&#10132;</div>
+<div class="fi"><div class="fl">Service 层</div><div class="fd">业务逻辑</div></div>
+<div class="fa">&#10132;</div>
+<div class="fi"><div class="fl">适配器</div><div class="fd">归一化调用</div></div>
+<div class="fa">&#10132;</div>
+<div class="fi"><div class="fl">平台 API</div><div class="fd">vSphere / KVM / ...</div></div>
+</div></div>
+
+<h2>1.4 部署架构</h2>
+<div class="cg">
+<div class="card"><div class="cti">&#127968; 开发环境</div><div class="cbdy"><ul><li>后端：Uvicorn 热重载</li><li>前端：Vite HMR</li><li>数据库：SQLite 本地文件</li><li>端口：后端 8000 / 前端 5173</li></ul></div></div>
+<div class="card"><div class="cti">&#127760; 生产环境</div><div class="cbdy"><ul><li>Nginx 反向代理 + SSL/TLS</li><li>Docker Compose 容器化部署</li><li>PostgreSQL 数据库</li><li>多副本 Uvicorn Workers</li></ul></div></div>
+</div>
+
+<!-- 2. Installation -->
+<h1 id="a2">2. 安装与部署</h1>
+
+<h2 id="a21">2.1 开发环境安装</h2>
+<h3>后端安装</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 安装 Python 依赖</span>
+cd backend
+pip install -r requirements.txt
+
+<span class="cm"># 数据库迁移</span>
+python -m alembic upgrade head
+
+<span class="cm"># 启动开发服务器</span>
+python -m uvicorn app.main:app --reload --port <span class="nu">8000</span></code></pre></div>
+
+<h3>前端安装</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code>cd frontend
+npm install
+npm run dev</code></pre></div>
+
+<h3>一键启动脚本</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># Windows</span>
+scripts\start.bat
+
+<span class="cm"># Mac/Linux</span>
+./scripts/start.sh</code></pre></div>
+
+<h2 id="a22">2.2 生产环境部署</h2>
+<h3>Docker Compose 部署</h3>
+<div class="cb"><div class="ch"><span class="cl2">yaml</span></div><pre><code><span class="kw">version</span>: <span class="st2">"3.8"</span>
+<span class="kw">services</span>:
+  <span class="fn">backend</span>:
+    <span class="kw">build</span>: ./backend
+    <span class="kw">ports</span>: [<span class="st2">"8000:8000"</span>]
+    <span class="kw">environment</span>:
+      - <span class="fn">DATABASE_URL</span>=postgresql://user:pass@db:5432/sre
+      - <span class="fn">JWT_SECRET_KEY</span>=<span class="va">${JWT_SECRET}</span>
+    <span class="kw">depends_on</span>: [db]
+  <span class="fn">frontend</span>:
+    <span class="kw">build</span>: ./frontend
+    <span class="kw">ports</span>: [<span class="st2">"3000:80"</span>]
+  <span class="fn">db</span>:
+    <span class="kw">image</span>: postgres:<span class="nu">15</span>
+    <span class="kw">volumes</span>:
+      - pgdata:/var/lib/postgresql/data
+<span class="kw">volumes</span>:
+  <span class="fn">pgdata</span>:</code></pre></div>
+
+<h3>Nginx 反向代理配置</h3>
+<div class="cb"><div class="ch"><span class="cl2">nginx</span></div><pre><code><span class="kw">server</span> {
+    <span class="fn">listen</span> <span class="nu">443</span> ssl;
+    <span class="fn">server_name</span> sre.example.com;
+
+    <span class="cm"># SSL 配置</span>
+    <span class="fn">ssl_certificate</span> /etc/ssl/certs/sre.crt;
+    <span class="fn">ssl_certificate_key</span> /etc/ssl/private/sre.key;
+
+    <span class="cm"># 前端静态文件</span>
+    <span class="kw">location</span> / {
+        <span class="fn">root</span> /var/www/frontend;
+        <span class="fn">try_files</span> <span class="va">$uri</span> /index.html;
+    }
+
+    <span class="cm"># API 反向代理</span>
+    <span class="kw">location</span> /api/ {
+        <span class="fn">proxy_pass</span> http://localhost:<span class="nu">8000</span>;
+        <span class="fn">proxy_set_header</span> Host <span class="va">$host</span>;
+        <span class="fn">proxy_set_header</span> X-Real-IP <span class="va">$remote_addr</span>;
+    }
+}</code></pre></div>
+
+<h3>SSL/TLS 配置</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 使用 Let's Encrypt 免费证书</span>
+sudo certbot --nginx -d sre.example.com
+
+<span class="cm"># 或自签名证书（开发用）</span>
+openssl req -x509 -nodes -days <span class="nu">365</span> -newkey rsa:<span class="nu">2048</span> \
+  -keyout /etc/ssl/private/sre.key \
+  -out /etc/ssl/certs/sre.crt</code></pre></div>
+
+<h2 id="a23">2.3 系统要求</h2>
+<div class="tw"><table><thead><tr><th>组件</th><th>最低要求</th><th>推荐配置</th></tr></thead><tbody>
+<tr><td>Python</td><td>3.10+</td><td>3.11+</td></tr>
+<tr><td>Node.js</td><td>18+</td><td>20 LTS</td></tr>
+<tr><td>内存</td><td>4 GB</td><td>8 GB</td></tr>
+<tr><td>磁盘</td><td>10 GB</td><td>50 GB SSD</td></tr>
+<tr><td>数据库</td><td>SQLite（开发）</td><td>PostgreSQL 15（生产）</td></tr>
+<tr><td>操作系统</td><td>Windows / macOS / Linux</td><td>Ubuntu 22.04 / CentOS 8</td></tr>
+</tbody></table></div>
+
+<!-- 3. Database Management -->
+<h1 id="a3">3. 数据库管理</h1>
+
+<h2 id="a31">3.1 数据模型</h2>
+<p>以下是核心数据表的 ER 关系（HTML/CSS 表示）：</p>
+
+<div class="dg"><div class="dt">数据模型 ER 图</div><div class="er">
+<div class="et"><div class="en">platforms（平台配置）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">name</span><span class="ft2">String(100)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">platform_type</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">endpoint</span><span class="ft2">String(255)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">credential_enc</span><span class="ft2">Text (AES-256)</span></div>
+<div class="ef"><span class="fn2">status</span><span class="ft2">String(20)</span></div>
+</div>
+<div class="et"><div class="en">assets（资产）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-fk">FK</span><span class="fn2">platform_id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">resource_type</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">name</span><span class="ft2">String(200)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">normalized_json</span><span class="ft2">JSON</span></div>
+<div class="ef"><span class="fn2">raw_data</span><span class="ft2">JSON</span></div>
+</div>
+<div class="et"><div class="en">users（用户）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">username</span><span class="ft2">String(80) UNIQUE</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">password_hash</span><span class="ft2">String(255)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">role</span><span class="ft2">String(20)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">email</span><span class="ft2">String(120)</span></div>
+<div class="ef"><span class="fn2">is_active</span><span class="ft2">Boolean</span></div>
+</div>
+<div class="et"><div class="en">permissions（权限矩阵）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-fk">FK</span><span class="fn2">role</span><span class="ft2">String(20)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">resource</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">can_create</span><span class="ft2">Boolean</span></div>
+<div class="ef"><span class="fn2">can_read</span><span class="ft2">Boolean</span></div>
+<div class="ef"><span class="fn2">can_update</span><span class="ft2">Boolean</span></div>
+<div class="ef"><span class="fn2">can_delete</span><span class="ft2">Boolean</span></div>
+</div>
+<div class="et"><div class="en">audit_logs_v2（审计日志）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-fk">FK</span><span class="fn2">user_id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">action</span><span class="ft2">String(100)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">resource_type</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="fn2">detail</span><span class="ft2">JSON</span></div>
+<div class="ef"><span class="fn2">created_at</span><span class="ft2">DateTime</span></div>
+</div>
+<div class="et"><div class="en">check_units（巡检单元）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">name</span><span class="ft2">String(100)</span></div>
+<div class="ef"><span class="ky k-fk">FK</span><span class="fn2">platform_id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">check_type</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="fn2">cron_expr</span><span class="ft2">String(100)</span></div>
+</div>
+</div></div>
+
+<div class="cg">
+<div class="card"><div class="cti">alerts（告警）</div><div class="cbdy"><ul><li><strong>id</strong> PK Integer</li><li><strong>asset_id</strong> FK Integer</li><li><strong>level</strong> String(20) — critical/warning/info</li><li><strong>message</strong> Text</li><li><strong>is_resolved</strong> Boolean</li></ul></div></div>
+<div class="card"><div class="cti">migration_jobs（迁移任务）</div><div class="cbdy"><ul><li><strong>id</strong> PK Integer</li><li><strong>source_platform_id</strong> FK</li><li><strong>target_platform_id</strong> FK</li><li><strong>vm_list</strong> JSON</li><li><strong>status</strong> String — pending/running/done/failed</li></ul></div></div>
+</div>
+
+<h2 id="a32">3.2 数据库迁移</h2>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 创建迁移（自动检测模型变更）</span>
+alembic revision --autogenerate -m <span class="st2">"add_alerts_table"</span>
+
+<span class="cm"># 应用所有待执行迁移</span>
+alembic upgrade head
+
+<span class="cm"># 回滚一个版本</span>
+alembic downgrade -<span class="nu">1</span>
+
+<span class="cm"># 查看当前版本</span>
+alembic current
+
+<span class="cm"># 查看迁移历史</span>
+alembic history --verbose</code></pre></div>
+
+<h2 id="a33">3.3 备份与恢复</h2>
+<h3>SQLite 备份（开发环境）</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 直接复制数据库文件</span>
+cp data/sre.db data/sre_backup_$(date +%Y%m%d).db
+
+<span class="cm"># 或使用 SQLite 的 .backup 命令</span>
+sqlite3 data/sre.db <span class="st2">".backup 'data/sre_backup.db'"</span></code></pre></div>
+
+<h3>PostgreSQL 备份（生产环境）</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 全量备份</span>
+pg_dump -U sre_user -h localhost sre_db > sre_backup_$(date +%Y%m%d).sql
+
+<span class="cm"># 压缩备份</span>
+pg_dump -U sre_user sre_db | gzip > sre_backup_$(date +%Y%m%d).sql.gz
+
+<span class="cm"># 恢复</span>
+psql -U sre_user sre_db &lt; sre_backup_20240101.sql</code></pre></div>
+
+<h3>自动备份脚本</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm">#!/bin/bash</span>
+<span class="cm"># /opt/sre/scripts/backup.sh — 每日凌晨2点自动备份</span>
+BACKUP_DIR=<span class="st2">"/opt/sre/backups"</span>
+DB_NAME=<span class="st2">"sre_db"</span>
+DB_USER=<span class="st2">"sre_user"</span>
+DATE=$(date +%Y%m%d_%H%M%S)
+
+pg_dump -U <span class="va">$DB_USER</span> <span class="va">$DB_NAME</span> | gzip > <span class="va">$BACKUP_DIR</span>/backup_<span class="va">$DATE</span>.sql.gz
+
+<span class="cm"># 保留最近30天备份</span>
+find <span class="va">$BACKUP_DIR</span> -name <span class="st2">"backup_*.sql.gz"</span> -mtime +<span class="nu">30</span> -delete</code></pre></div>
+
+<!-- 4. RBAC -->
+<h1 id="a4">4. RBAC 权限管理</h1>
+
+<h2 id="a41">4.1 角色定义</h2>
+<div class="tw"><table><thead><tr><th>角色</th><th>权限等级</th><th>说明</th></tr></thead><tbody>
+<tr><td><span class="st st-dev">admin</span></td><td>完全控制</td><td>创建/读取/修改/删除所有资源，用户管理</td></tr>
+<tr><td><span class="st st-par">operator</span></td><td>操作权限</td><td>读取所有资源 + 执行操作（巡检、迁移），无创建/修改/删除</td></tr>
+<tr><td><span class="st st-ok">viewer</span></td><td>只读</td><td>仅可查看，不可执行任何变更操作</td></tr>
+</tbody></table></div>
+
+<div class="callout ci2"><div class="ct">首个用户自动为 admin</div><p>系统 bootstrap 时创建的第一个用户自动获得 <code>admin</code> 角色，之后由该 admin 用户为其他用户分配角色。</p></div>
+
+<h2 id="a42">4.2 权限矩阵</h2>
+<div class="tw"><table><thead><tr><th>资源</th><th>admin</th><th>operator</th><th>viewer</th></tr></thead><tbody>
+<tr><td>platform（平台）</td><td>CRUD</td><td>R</td><td>R</td></tr>
+<tr><td>asset（资产）</td><td>CRUD</td><td>R</td><td>R</td></tr>
+<tr><td>inspection（巡检）</td><td>CRUD</td><td>R + execute</td><td>R</td></tr>
+<tr><td>operation（操作）</td><td>CRUD</td><td>R + execute</td><td>R</td></tr>
+<tr><td>user（用户）</td><td>CRUD</td><td>—</td><td>R</td></tr>
+<tr><td>audit_log（审计日志）</td><td>R</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<p>其中：<strong>C</strong>=创建, <strong>R</strong>=读取, <strong>U</strong>=修改, <strong>D</strong>=删除, <strong>execute</strong>=执行操作</p>
+
+<h2 id="a43">4.3 用户管理</h2>
+<h3>创建用户</h3>
+<p>admin 用户可通过 <code>POST /api/v1/rbac/users</code> 创建新用户。新用户邮箱需唯一，密码使用 bcrypt 哈希存储。</p>
+
+<h3>编辑用户</h3>
+<p>可修改用户角色、邮箱、状态（激活/停用）。不可修改用户名。</p>
+
+<h3>停用用户（软删除）</h3>
+<p>停用操作设置 <code>is_active=False</code>，用户记录保留在数据库中，审计日志不受影响。</p>
+
+<h3>审计日志</h3>
+<p>所有 create/update/delete 操作自动记录到 <code>audit_logs_v2</code> 表，包括：操作者、操作类型、资源、变更前后的数据、时间戳。</p>
+
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 查看最近审计日志</span>
+curl -H <span class="st2">"Authorization: Bearer &lt;token&gt;"</span> \
+  http://localhost:<span class="nu">8000</span>/api/v1/audit-logs?limit=<span class="nu">50</span></code></pre></div>
+
+<!-- 5. Adapter Framework -->
+<h1 id="a5">5. 平台适配器框架</h1>
+
+<h2 id="a51">5.1 适配器架构</h2>
+<p>适配器框架采用 <strong>抽象基类 + 工厂模式</strong>，实现多平台统一纳管：</p>
+
+<div class="dg"><div class="dt">适配器架构</div><div class="ag">
+<div class="ab acy"><div class="ico">&#128421;&#65039;</div><div class="lb">PlatformAdapter</div><div class="ds">抽象基类 (ABC)<br>定义统一接口</div></div>
+<div class="ab agn"><div class="ico">&#128268;</div><div class="lb">AdapterFactory</div><div class="ds">注册 / 创建<br>健康检查</div></div>
+<div class="ab apu"><div class="ico">&#128203;</div><div class="lb">归一化模型</div><div class="ds">NormalizedVM<br>Host / Datastore</div></div>
+<div class="ab aor"><div class="ico">&#127760;</div><div class="lb">平台 SDK</div><div class="ds">pyVmomi / libvirt<br>REST SDK / 厂商SDK</div></div>
+</div></div>
+
+<h3>核心接口</h3>
+<div class="cb"><div class="ch"><span class="cl2">python</span></div><pre><code><span class="kw">class</span> <span class="cl">PlatformAdapter</span>(<span class="fn">ABC</span>):
+    <span class="kw">async def</span> <span class="fn">connect</span>(<span class="va">self</span>) -> <span class="cl">bool</span>: ...
+    <span class="kw">async def</span> <span class="fn">disconnect</span>(<span class="va">self</span>): ...
+    <span class="kw">async def</span> <span class="fn">test_connection</span>(<span class="va">self</span>) -> <span class="cl">bool</span>: ...
+    <span class="kw">async def</span> <span class="fn">execute</span>(<span class="va">self</span>, operation: <span class="cl">str</span>, **kwargs) -> <span class="cl">dict</span>: ...</code></pre></div>
+
+<h2 id="a52">5.2 支持矩阵</h2>
+<div class="tw"><table><thead><tr><th>平台</th><th>状态</th><th>Live Migration</th><th>V2V</th><th>API / SDK</th></tr></thead><tbody>
+<tr><td>vSphere</td><td><span class="st st-ok">完整</span></td><td>&#9989; vMotion</td><td>&#9989;</td><td>pyVmomi</td></tr>
+<tr><td>KVM</td><td><span class="st st-ok">完整</span></td><td>&#9989; virsh migrate</td><td>&#9989;</td><td>libvirt</td></tr>
+<tr><td>FusionCompute</td><td><span class="st st-dev">开发中</span></td><td>&#9989;</td><td>&#128295;</td><td>REST SDK</td></tr>
+<tr><td>CNware</td><td><span class="st st-dev">开发中</span></td><td>&#128295;</td><td>&#128295;</td><td>厂商 SDK</td></tr>
+<tr><td>OpenStack</td><td><span class="st st-dev">开发中</span></td><td>&#9989;</td><td>&#9989;</td><td>openstacksdk</td></tr>
+</tbody></table></div>
+
+<h2 id="a53">5.3 添加新平台适配器</h2>
+<div class="steps">
+<div class="step"><div class="stp-t">1. 继承 PlatformAdapter ABC</div><div class="stp-c">在 <code>backend/app/adapters/</code> 下创建新文件，继承抽象基类并实现所有接口方法。</div></div>
+<div class="step"><div class="stp-t">2. 实现核心方法</div><div class="stp-c">实现 <code>connect</code>、<code>disconnect</code>、<code>test_connection</code>、<code>execute</code> 四个核心方法。</div></div>
+<div class="step"><div class="stp-t">3. 注册到 AdapterFactory</div><div class="stp-c">使用 <code>AdapterFactory.register("new_platform", NewPlatformAdapter)</code> 完成注册。</div></div>
+<div class="step"><div class="stp-t">4. 添加测试</div><div class="stp-c">编写单元测试和集成测试，最低代码覆盖率 80%。</div></div>
+</div>
+
+<div class="cb"><div class="ch"><span class="cl2">python</span></div><pre><code><span class="kw">from</span> app.adapters.base <span class="kw">import</span> PlatformAdapter
+<span class="kw">from</span> app.adapters.factory <span class="kw">import</span> AdapterFactory
+
+<span class="kw">class</span> <span class="cl">OpenStackAdapter</span>(<span class="fn">PlatformAdapter</span>):
+    <span class="kw">async def</span> <span class="fn">connect</span>(<span class="va">self</span>):
+        <span class="kw">import</span> openstack
+        <span class="va">self</span>.conn = openstack.connect(**<span class="va">self</span>.credentials)
+
+    <span class="kw">async def</span> <span class="fn">execute</span>(<span class="va">self</span>, operation, **kwargs):
+        <span class="kw">if</span> operation == <span class="st2">"list_vms"</span>:
+            <span class="kw">return</span> <span class="va">self</span>.conn.compute.servers()
+
+<span class="cm"># 注册</span>
+AdapterFactory.register(<span class="st2">"openstack"</span>, OpenStackAdapter)</code></pre></div>
+
+<!-- 6. Security -->
+<h1 id="a6">6. 安全配置</h1>
+
+<h2 id="a61">6.1 凭据加密</h2>
+<div class="tw"><table><thead><tr><th>加密项</th><th>算法</th><th>说明</th></tr></thead><tbody>
+<tr><td>平台凭据</td><td>AES-256-GCM</td><td>PBKDF2 密钥派生 + Fernet 对称加密</td></tr>
+<tr><td>用户密码</td><td>bcrypt</td><td>单向哈希，salt 随机生成</td></tr>
+<tr><td>JWT Token</td><td>HS256 / RS256</td><td>python-jose 库实现</td></tr>
+<tr><td>传输通道</td><td>TLS 1.2+</td><td>Nginx 层 SSL 终止</td></tr>
+</tbody></table></div>
+
+<div class="callout cw"><div class="ct">安全警告</div><p>生产环境中 <code>JWT_SECRET_KEY</code> 必须使用强随机字符串（至少 32 字节），定期轮换，并存储在安全的密钥管理服务中。</p></div>
+
+<h3>CORS 配置</h3>
+<div class="cb"><div class="ch"><span class="cl2">python</span></div><pre><code><span class="cm"># backend/app/core/config.py</span>
+<span class="kw">class</span> <span class="cl">Settings</span>:
+    CORS_ORIGINS: <span class="cl">List</span>[<span class="cl">str</span>] = [<span class="st2">"http://localhost:5173"</span>]
+    <span class="cm"># 生产环境应明确指定域名</span>
+    <span class="cm"># CORS_ORIGINS = ["https://sre.example.com"]</span></code></pre></div>
+
+<h2 id="a62">6.2 环境变量</h2>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 应用配置</span>
+APP_ENV=production
+LOG_LEVEL=INFO
+
+<span class="cm"># 认证</span>
+JWT_SECRET_KEY=your-strong-secret-key-here
+JWT_ALGORITHM=HS256
+JWT_EXPIRE_HOURS=<span class="nu">24</span>
+
+<span class="cm"># 数据库</span>
+DATABASE_URL=postgresql://user:pass@localhost:<span class="nu">5432</span>/sre_db
+
+<span class="cm"># CORS</span>
+CORS_ORIGINS=https://sre.example.com
+
+<span class="cm"># 开发配置</span>
+DEV_DEFAULT_USER=admin
+SQL_ECHO=false</code></pre></div>
+
+<div class="callout ci2"><div class="ct">环境配置文件</div><p>使用 <code>.env</code> 文件管理环境变量（已加入 <code>.gitignore</code>）。生产环境建议使用 Docker secrets 或 Kubernetes secrets。</p></div>
+
+<!-- 7. Monitoring -->
+<h1 id="a7">7. 监控与告警</h1>
+
+<h2 id="a71">7.1 系统健康检查</h2>
+<p>提供 <code>GET /health</code> 端点用于健康检查：</p>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code>curl http://localhost:<span class="nu">8000</span>/health
+
+<span class="cm"># 返回示例</span>
+{
+  <span class="st2">"status"</span>: <span class="st2">"healthy"</span>,
+  <span class="st2">"database"</span>: <span class="st2">"connected"</span>,
+  <span class="st2">"platforms"</span>: {
+    <span class="st2">"vsphere-prod"</span>: <span class="st2">"connected"</span>,
+    <span class="st2">"kvm-test"</span>: <span class="st2">"connected"</span>
+  },
+  <span class="st2">"version"</span>: <span class="st2">"4.0.0"</span>
+}</code></pre></div>
+
+<h3>检查项</h3>
+<div class="tw"><table><thead><tr><th>检查项</th><th>说明</th><th>失败影响</th></tr></thead><tbody>
+<tr><td>数据库连接</td><td>验证数据库可达性</td><td>所有 API 不可用</td></tr>
+<tr><td>平台连接状态</td><td>检查各平台 API 连通性</td><td>平台相关操作失败</td></tr>
+<tr><td>内存使用率</td><td>系统内存监控</td><td>性能下降</td></tr>
+<tr><td>磁盘空间</td><td>防止日志写满磁盘</td><td>写入失败</td></tr>
+</tbody></table></div>
+
+<h2 id="a72">7.2 日志管理</h2>
+<h3>结构化日志（structlog）</h3>
+<div class="cb"><div class="ch"><span class="cl2">python</span></div><pre><code><span class="kw">import</span> structlog
+logger = structlog.get_logger()
+
+<span class="cm"># 结构化日志输出（JSON 格式）</span>
+logger.info(
+    <span class="st2">"platform_operation"</span>,
+    platform=<span class="st2">"vsphere-prod"</span>,
+    operation=<span class="st2">"live_migration"</span>,
+    vm_id=<span class="st2">"vm-12345"</span>,
+    status=<span class="st2">"success"</span>,
+    duration_ms=<span class="nu">3420</span>
+)</code></pre></div>
+
+<h3>日志级别配置</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 开发环境</span>
+LOG_LEVEL=debug python -m uvicorn app.main:app
+
+<span class="cm"># 生产环境</span>
+LOG_LEVEL=warning python -m uvicorn app.main:app --workers <span class="nu">4</span></code></pre></div>
+
+<h3>日志轮转</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># logrotate 配置 /etc/logrotate.d/sre</span>
+/opt/sre/logs/*.log {
+    daily
+    rotate <span class="nu">30</span>
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create <span class="nu">0644</span> sre sre
+}</code></pre></div>
+
+<!-- 8. Troubleshooting -->
+<h1 id="a8">8. 故障排除</h1>
+
+<h2 id="a81">8.1 常见问题</h2>
+
+<div class="cg">
+<div class="card"><div class="cti">&#128269; 后端无法启动</div><div class="cbdy"><ul><li>检查 Python 版本（需要 3.10+）</li><li>确认依赖已安装：<code>pip install -r requirements.txt</code></li><li>检查端口是否被占用：<code>netstat -an | findstr 8000</code></li></ul></div></div>
+<div class="card"><div class="cti">&#127760; 前端无法连接后端</div><div class="cbdy"><ul><li>检查 CORS 配置是否包含前端域名</li><li>验证 Vite proxy 配置指向正确的后端地址</li><li>检查防火墙规则</li></ul></div></div>
+<div class="card"><div class="cti">&#128451; 数据库锁定</div><div class="cbdy"><ul><li>SQLite 不支持高并发，建议生产环境使用 PostgreSQL</li><li>检查是否有未提交的事务</li><li>查看 <code>data/sre.db-journal</code> 是否存在</li></ul></div></div>
+<div class="card"><div class="cti">&#128268; 平台连接失败</div><div class="cbdy"><ul><li>验证网络连通性（ping/telnet）</li><li>检查凭据是否过期</li><li>确认 SSL 证书有效性</li><li>查看适配器错误日志</li></ul></div></div>
+</div>
+
+<h2 id="a82">8.2 调试模式</h2>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 开启 DEBUG 级别日志</span>
+LOG_LEVEL=debug python -m uvicorn app.main:app --reload
+
+<span class="cm"># 查看 SQL 查询（开发调试）</span>
+SQL_ECHO=true python -m uvicorn app.main:app --reload
+
+<span class="cm"># 查看完整错误堆栈</span>
+APP_ENV=development python -m uvicorn app.main:app</code></pre></div>
+
+<div class="callout cd"><div class="ct">生产环境警告</div><p>切勿在生产环境开启 <code>DEBUG</code> 模式或 <code>SQL_ECHO</code>，会暴露敏感信息并严重影响性能。</p></div>
+
+<!-- 9. API Reference -->
+<h1 id="a9">9. API 参考</h1>
+
+<h2 id="a91">9.1 认证</h2>
+<p>所有 API 请求需在 HTTP Header 中携带 JWT Token：</p>
+<div class="cb"><div class="ch"><span class="cl2">http</span></div><pre><code>Authorization: Bearer &lt;your-jwt-token&gt;</code></pre></div>
+
+<h3>获取 Token</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code>curl -X POST http://localhost:<span class="nu">8000</span>/api/v1/auth/login \
+  -H <span class="st2">"Content-Type: application/json"</span> \
+  -d <span class="st2">'{"username":"admin","password":"secret"}'</span>
+
+<span class="cm"># 返回：{"access_token":"eyJ...","token_type":"bearer"}</span>
+<span class="cm"># Token 有效期：24 小时（可配置）</span></code></pre></div>
+
+<h2 id="a92">9.2 核心端点</h2>
+<div class="tw"><table><thead><tr><th>方法</th><th>路径</th><th>说明</th><th>最低权限</th></tr></thead><tbody>
+<tr><td><code>POST</code></td><td>/api/v1/auth/login</td><td>登录获取 Token</td><td>public</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/auth/refresh</td><td>刷新 Token</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/rbac/users</td><td>创建用户</td><td>admin</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/rbac/users</td><td>用户列表</td><td>any</td></tr>
+<tr><td><code>PATCH</code></td><td>/api/v1/rbac/users/{id}</td><td>修改用户</td><td>admin</td></tr>
+<tr><td><code>DEL</code></td><td>/api/v1/rbac/users/{id}</td><td>停用用户</td><td>admin</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/platforms</td><td>注册平台</td><td>admin</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/platforms</td><td>平台列表</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/platforms/{id}/test</td><td>测试连接</td><td>operator+</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/assets</td><td>资产列表</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/inspections</td><td>创建巡检规则</td><td>admin</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/inspections/{id}/execute</td><td>执行巡检</td><td>operator+</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/operations</td><td>操作目录</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/operations/execute</td><td>执行操作</td><td>operator+</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/audit-logs</td><td>审计日志</td><td>admin</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/alerts</td><td>告警列表</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/migrations</td><td>创建迁移任务</td><td>admin</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/migrations/{id}</td><td>迁移状态</td><td>any</td></tr>
+</tbody></table></div>
+
+<div class="callout ci2"><div class="ct">分页查询</div><p>列表接口均支持 <code>?page=1&amp;page_size=20</code> 分页参数，以及 <code>?sort=created_at&amp;order=desc</code> 排序参数。</p></div>
+
+<!-- 10. Development Guide -->
+<h1 id="a10">10. 开发指南</h1>
+
+<h2 id="a101">10.1 项目结构</h2>
+<div class="ftree">
+<span class="fd">SREv4/</span>
+<span class="fl">&#9500;&#9472;&#9472; backend/</span>
+<span class="fl">&#9474;   &#9500;&#9472;&#9472; app/</span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; api/v1/        <span class="cm"># V2 API 路由</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; services/v2/   <span class="cm"># V2 服务层</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; core/          <span class="cm"># 凭证、registry</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; models/        <span class="cm"># ORM 模型</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; adapters/      <span class="cm"># 平台适配器</span></span>
+<span class="fl">&#9474;   &#9474;   &#9492;&#9472;&#9472; main.py        <span class="cm"># FastAPI 入口</span></span>
+<span class="fl">&#9474;   &#9500;&#9472;&#9472; tests/             <span class="cm"># 测试</span></span>
+<span class="fl">&#9474;   &#9500;&#9472;&#9472; alembic/           <span class="cm"># 数据库迁移</span></span>
+<span class="fl">&#9474;   &#9492;&#9472;&#9472; requirements.txt</span>
+<span class="fl">&#9500;&#9472;&#9472; frontend/</span>
+<span class="fl">&#9474;   &#9500;&#9472;&#9472; src/</span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; pages/         <span class="cm"># 页面组件</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; api/           <span class="cm"># API 客户端</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; components/    <span class="cm"># UI 组件</span></span>
+<span class="fl">&#9474;   &#9474;   &#9492;&#9472;&#9472; stores/        <span class="cm"># 状态管理</span></span>
+<span class="fl">&#9474;   &#9492;&#9472;&#9472; package.json</span>
+<span class="fl">&#9500;&#9472;&#9472; scripts/                <span class="cm"># 启动脚本</span></span>
+<span class="fl">&#9492;&#9472;&#9472; docs/                   <span class="cm"># 文档</span></span>
+</div>
+
+<h2 id="a102">10.2 添加新功能</h2>
+<div class="steps">
+<div class="step"><div class="stp-t">1. 定义数据模型</div><div class="stp-c">在 <code>backend/app/models/</code> 中定义 SQLAlchemy ORM 模型类。</div></div>
+<div class="step"><div class="stp-t">2. 创建服务层</div><div class="stp-c">在 <code>backend/app/services/v2/</code> 中实现业务逻辑。</div></div>
+<div class="step"><div class="stp-t">3. 创建 API 路由</div><div class="stp-c">在 <code>backend/app/api/v1/</code> 中定义 FastAPI 路由。</div></div>
+<div class="step"><div class="stp-t">4. 添加测试</div><div class="stp-c">在 <code>backend/tests/</code> 中编写单元测试和集成测试。</div></div>
+<div class="step"><div class="stp-t">5. 注册路由</div><div class="stp-c">在 <code>backend/app/api/router.py</code> 中注册新路由。</div></div>
+<div class="step"><div class="stp-t">6. 前端页面</div><div class="stp-c">在 <code>frontend/src/pages/</code> 中创建 React 页面组件。</div></div>
+<div class="step"><div class="stp-t">7. 前端 API 客户端</div><div class="stp-c">在 <code>frontend/src/api/</code> 中添加 API 调用函数。</div></div>
+</div>
+
+<h2 id="a103">10.3 测试</h2>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 运行全部测试</span>
+cd backend && python -m pytest tests/ -v
+
+<span class="cm"># 运行特定测试文件</span>
+python -m pytest tests/services/v2/test_rbac_service.py -v
+
+<span class="cm"># 运行特定测试用例</span>
+python -m pytest tests/ -k <span class="st2">"test_create_user"</span> -v
+
+<span class="cm"># 生成覆盖率报告</span>
+python -m pytest tests/ --cov=app --cov-report=html
+
+<span class="cm"># 查看覆盖率报告</span>
+open htmlcov/index.html</code></pre></div>
+
+<div class="callout cg2"><div class="ct">测试覆盖率要求</div><p>新功能提交前，代码覆盖率需达到 <strong>80%</strong> 以上。适配器类需达到 <strong>85%</strong> 以上。</p></div>
+
+<!-- Footer -->
+<div style="margin-top:64px;padding-top:24px;border-top:1px solid var(--brd);text-align:center;color:var(--tm);font-size:13px">
+<p>SREv4 系统管理手册 v1.0 | 多平台 SRE 管理系统</p>
+<p style="margin-top:4px">最后更新：2024年</p>
+</div>
+
+</div></div>
+
+
+</body></html>

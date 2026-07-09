@@ -1,0 +1,265 @@
+"""V2 Inspection API endpoints — SREv4 巡检接口.
+
+Provides RESTful endpoints for:
+- Triggering inspection runs (multi-platform)
+- Querying run results and check results
+- Health score aggregation with per-platform breakdown
+- Trend analysis over configurable time windows
+- Remediation ticket management
+
+All endpoints are async and use the InspectionService from
+app.services.v2.inspection_service.
+"""
+from __future__ import annotations
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.dependencies import CurrentUser
+from app.exceptions import NotFoundException
+from app.models.check_result import CheckResult
+from app.models.check_unit import CheckUnit
+from app.models.inspection_run import InspectionRun
+from app.models.remediation_ticket import RemediationTicket
+from app.services.v2.inspection_service import InspectionService
+
+router = APIRouter(prefix="/inspection", tags=["Inspection V2"])
+
+# Module-level service instance
+_inspection_service = InspectionService()
+
+
+def get_inspection_service() -> InspectionService:
+    """Return the module-level InspectionService singleton."""
+    return _inspection_service
+
+
+# ---------------------------------------------------------------------------
+# Pydantic request schemas
+# ---------------------------------------------------------------------------
+
+
+class InspectionRunRequestV2(BaseModel):
+    """Request body to trigger an inspection run.
+
+    Supports multi-platform and category filtering.
+    """
+
+    platforms: list[str] | None = Field(
+        default=None,
+        description=(
+            "Platform identifiers to inspect. "
+            "Supported: vsphere, fusioncompute, cnware, openstack, linux, windows. "
+            "If None, inspects all platforms with registered assets."
+        ),
+    )
+    categories: list[str] | None = Field(
+        default=None,
+        description="Check categories to include (e.g. cpu, memory, storage, security).",
+    )
+    scope: str = Field(
+        default="all",
+        description="Scope of inspection: 'all' or a specific platform identifier.",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Endpoints
+# ---------------------------------------------------------------------------
+
+
+@router.post(
+    "/run",
+    summary="触发巡检",
+    description="触发一次多平台巡检，返回巡检运行摘要。",
+)
+async def run_inspection(
+    request: InspectionRunRequestV2,
+    user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_db)],
+    service: InspectionService = Depends(get_inspection_service),
+) -> dict[str, Any]:
+    """触发巡检.
+
+    Executes the full inspection pipeline:
+    load check units → discover targets → collect → analyze →
+    risk assess → generate tickets → auto-remediate → calculate health score.
+    """
+    result = await service.run_inspection(
+        session=session,
+        platforms=request.platforms,
+        categories=request.categories,
+        scope=request.scope,
+    )
+
+    return {
+        "id": result["run_id"],
+        "trigger": "manual",
+        "platform": request.scope if request.scope != "all" else None,
+        "status": result["status"],
+        "total_checks": result["total"],
+        "passed": result["passed"],
+        "warnings": result["warnings"],
+        "criticals": result["criticals"],
+        "errors": result["errors"],
+        "tickets_created": result["tickets_created"],
+        "health_score": result["health_score"],
+        "started_at": result["started_at"],
+        "finished_at": result["finished_at"],
+        "created_at": result["started_at"],
+    }
+
+
+@router.get(
+    "/runs/{run_id}",
+    summary="获取运行详情",
+    responses={404: {"description": "Run not found"}},
+)
+async def get_run_detail(
+    run_id: str,
+    session: Annotated[AsyncSession, Depends(get_db)],
+    service: InspectionService = Depends(get_inspection_service),
+) -> dict[str, Any]:
+    """获取运行详情.
+
+    Returns the full inspection run with all check results included.
+    """
+    return await service.get_run_results(session, run_id)
+
+
+@router.get(
+    "/results",
+    summary="获取检查结果列表",
+    description="获取检查结果列表，支持分页和多种过滤条件。",
+)
+async def get_results(
+    session: Annotated[AsyncSession, Depends(get_db)],
+    run_id: str | None = None,
+    platform: str | None = None,
+    status: str | None = None,
+    page: int = Query(default=1, ge=1, description="Page number (1-indexed)"),
+    page_size: int = Query(default=50, ge=1, le=200, description="Items per page"),
+) -> dict[str, Any]:
+    """获取检查结果列表 (paginated).
+
+    Supports filtering by run_id, platform, and status.
+    """
+    stmt = select(CheckResult).order_by(CheckResult.created_at.desc())
+    count_stmt = select(func.count()).select_from(CheckResult)
+
+    if run_id:
+        stmt = stmt.where(CheckResult.run_id == run_id)
+        count_stmt = count_stmt.where(CheckResult.run_id == run_id)
+    if status:
+        stmt = stmt.where(CheckResult.status == status)
+        count_stmt = count_stmt.where(CheckResult.status == status)
+    if platform:
+        # Join with check_units to filter by platform
+        stmt = stmt.join(CheckUnit, CheckResult.check_unit_id == CheckUnit.id)
+        stmt = stmt.where(CheckUnit.platform == platform)
+
+    # Pagination
+    offset = (page - 1) * page_size
+    stmt = stmt.limit(page_size).offset(offset)
+
+    result = await session.execute(stmt)
+    items = list(result.scalars().all())
+
+    # Total count
+    total_result = await session.execute(count_stmt)
+    total = total_result.scalar() or 0
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+@router.get(
+    "/check-units",
+    summary="获取检查项列表",
+    description="获取所有已注册的检查项，支持平台和类别过滤。",
+)
+async def get_check_units(
+    session: Annotated[AsyncSession, Depends(get_db)],
+    platform: str | None = None,
+    category: str | None = None,
+    service: InspectionService = Depends(get_inspection_service),
+) -> list[dict[str, Any]]:
+    """获取检查项列表."""
+    return await service.get_check_units(session, platform=platform, category=category)
+
+
+@router.get(
+    "/health/score",
+    summary="获取健康评分",
+    description="获取最新巡检运行的健康评分，包含各平台分解。",
+)
+async def get_health_score(
+    session: Annotated[AsyncSession, Depends(get_db)],
+    service: InspectionService = Depends(get_inspection_service),
+) -> dict[str, Any]:
+    """获取健康评分."""
+    return await service.get_health_score(session)
+
+
+@router.get(
+    "/trends",
+    summary="趋势分析",
+    description="获取指定指标在时间窗口内的趋势数据。",
+)
+async def get_trends(
+    session: Annotated[AsyncSession, Depends(get_db)],
+    metric: str = Query(default="health_score", description="指标名称 (e.g. cpu_usage, health_score)"),
+    days: int = Query(default=30, ge=1, le=365, description="查询天数"),
+    service: InspectionService = Depends(get_inspection_service),
+) -> list[dict[str, Any]]:
+    """趋势分析."""
+    return await service.get_trend_analysis(session, metric=metric, days=days)
+
+
+@router.get(
+    "/tickets",
+    summary="获取巡检工单列表",
+    description="获取修复工单列表，支持状态和风险等级过滤。",
+)
+async def get_tickets(
+    session: Annotated[AsyncSession, Depends(get_db)],
+    status: str | None = Query(default=None, description="工单状态过滤"),
+    risk_level: str | None = Query(default=None, description="风险等级过滤"),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+) -> dict[str, Any]:
+    """获取巡检工单列表."""
+    stmt = select(RemediationTicket).order_by(RemediationTicket.created_at.desc())
+    count_stmt = select(func.count()).select_from(RemediationTicket)
+
+    if status:
+        stmt = stmt.where(RemediationTicket.status == status)
+        count_stmt = count_stmt.where(RemediationTicket.status == status)
+    if risk_level:
+        stmt = stmt.where(RemediationTicket.risk_level == risk_level)
+        count_stmt = count_stmt.where(RemediationTicket.risk_level == risk_level)
+
+    offset = (page - 1) * page_size
+    stmt = stmt.limit(page_size).offset(offset)
+
+    result = await session.execute(stmt)
+    items = list(result.scalars().all())
+
+    total_result = await session.execute(count_stmt)
+    total = total_result.scalar() or 0
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }

@@ -1,0 +1,23 @@
+<!-- 8. Troubleshooting -->
+<h1 id="a8">8. 故障排除</h1>
+
+<h2 id="a81">8.1 常见问题</h2>
+
+<div class="cg">
+<div class="card"><div class="cti">&#128269; 后端无法启动</div><div class="cbdy"><ul><li>检查 Python 版本（需要 3.10+）</li><li>确认依赖已安装：<code>pip install -r requirements.txt</code></li><li>检查端口是否被占用：<code>netstat -an | findstr 8000</code></li></ul></div></div>
+<div class="card"><div class="cti">&#127760; 前端无法连接后端</div><div class="cbdy"><ul><li>检查 CORS 配置是否包含前端域名</li><li>验证 Vite proxy 配置指向正确的后端地址</li><li>检查防火墙规则</li></ul></div></div>
+<div class="card"><div class="cti">&#128451; 数据库锁定</div><div class="cbdy"><ul><li>SQLite 不支持高并发，建议生产环境使用 PostgreSQL</li><li>检查是否有未提交的事务</li><li>查看 <code>data/sre.db-journal</code> 是否存在</li></ul></div></div>
+<div class="card"><div class="cti">&#128268; 平台连接失败</div><div class="cbdy"><ul><li>验证网络连通性（ping/telnet）</li><li>检查凭据是否过期</li><li>确认 SSL 证书有效性</li><li>查看适配器错误日志</li></ul></div></div>
+</div>
+
+<h2 id="a82">8.2 调试模式</h2>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 开启 DEBUG 级别日志</span>
+LOG_LEVEL=debug python -m uvicorn app.main:app --reload
+
+<span class="cm"># 查看 SQL 查询（开发调试）</span>
+SQL_ECHO=true python -m uvicorn app.main:app --reload
+
+<span class="cm"># 查看完整错误堆栈</span>
+APP_ENV=development python -m uvicorn app.main:app</code></pre></div>
+
+<div class="callout cd"><div class="ct">生产环境警告</div><p>切勿在生产环境开启 <code>DEBUG</code> 模式或 <code>SQL_ECHO</code>，会暴露敏感信息并严重影响性能。</p></div>

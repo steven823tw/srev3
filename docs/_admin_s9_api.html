@@ -1,0 +1,38 @@
+<!-- 9. API Reference -->
+<h1 id="a9">9. API 参考</h1>
+
+<h2 id="a91">9.1 认证</h2>
+<p>所有 API 请求需在 HTTP Header 中携带 JWT Token：</p>
+<div class="cb"><div class="ch"><span class="cl2">http</span></div><pre><code>Authorization: Bearer &lt;your-jwt-token&gt;</code></pre></div>
+
+<h3>获取 Token</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code>curl -X POST http://localhost:<span class="nu">8000</span>/api/v1/auth/login \
+  -H <span class="st2">"Content-Type: application/json"</span> \
+  -d <span class="st2">'{"username":"admin","password":"secret"}'</span>
+
+<span class="cm"># 返回：{"access_token":"eyJ...","token_type":"bearer"}</span>
+<span class="cm"># Token 有效期：24 小时（可配置）</span></code></pre></div>
+
+<h2 id="a92">9.2 核心端点</h2>
+<div class="tw"><table><thead><tr><th>方法</th><th>路径</th><th>说明</th><th>最低权限</th></tr></thead><tbody>
+<tr><td><code>POST</code></td><td>/api/v1/auth/login</td><td>登录获取 Token</td><td>public</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/auth/refresh</td><td>刷新 Token</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/rbac/users</td><td>创建用户</td><td>admin</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/rbac/users</td><td>用户列表</td><td>any</td></tr>
+<tr><td><code>PATCH</code></td><td>/api/v1/rbac/users/{id}</td><td>修改用户</td><td>admin</td></tr>
+<tr><td><code>DEL</code></td><td>/api/v1/rbac/users/{id}</td><td>停用用户</td><td>admin</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/platforms</td><td>注册平台</td><td>admin</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/platforms</td><td>平台列表</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/platforms/{id}/test</td><td>测试连接</td><td>operator+</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/assets</td><td>资产列表</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/inspections</td><td>创建巡检规则</td><td>admin</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/inspections/{id}/execute</td><td>执行巡检</td><td>operator+</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/operations</td><td>操作目录</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/operations/execute</td><td>执行操作</td><td>operator+</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/audit-logs</td><td>审计日志</td><td>admin</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/alerts</td><td>告警列表</td><td>any</td></tr>
+<tr><td><code>POST</code></td><td>/api/v1/migrations</td><td>创建迁移任务</td><td>admin</td></tr>
+<tr><td><code>GET</code></td><td>/api/v1/migrations/{id}</td><td>迁移状态</td><td>any</td></tr>
+</tbody></table></div>
+
+<div class="callout ci2"><div class="ct">分页查询</div><p>列表接口均支持 <code>?page=1&amp;page_size=20</code> 分页参数，以及 <code>?sort=created_at&amp;order=desc</code> 排序参数。</p></div>

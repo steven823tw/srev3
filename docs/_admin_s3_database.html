@@ -1,0 +1,108 @@
+<!-- 3. Database Management -->
+<h1 id="a3">3. 数据库管理</h1>
+
+<h2 id="a31">3.1 数据模型</h2>
+<p>以下是核心数据表的 ER 关系（HTML/CSS 表示）：</p>
+
+<div class="dg"><div class="dt">数据模型 ER 图</div><div class="er">
+<div class="et"><div class="en">platforms（平台配置）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">name</span><span class="ft2">String(100)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">platform_type</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">endpoint</span><span class="ft2">String(255)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">credential_enc</span><span class="ft2">Text (AES-256)</span></div>
+<div class="ef"><span class="fn2">status</span><span class="ft2">String(20)</span></div>
+</div>
+<div class="et"><div class="en">assets（资产）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-fk">FK</span><span class="fn2">platform_id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">resource_type</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">name</span><span class="ft2">String(200)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">normalized_json</span><span class="ft2">JSON</span></div>
+<div class="ef"><span class="fn2">raw_data</span><span class="ft2">JSON</span></div>
+</div>
+<div class="et"><div class="en">users（用户）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">username</span><span class="ft2">String(80) UNIQUE</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">password_hash</span><span class="ft2">String(255)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">role</span><span class="ft2">String(20)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">email</span><span class="ft2">String(120)</span></div>
+<div class="ef"><span class="fn2">is_active</span><span class="ft2">Boolean</span></div>
+</div>
+<div class="et"><div class="en">permissions（权限矩阵）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-fk">FK</span><span class="fn2">role</span><span class="ft2">String(20)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">resource</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">can_create</span><span class="ft2">Boolean</span></div>
+<div class="ef"><span class="fn2">can_read</span><span class="ft2">Boolean</span></div>
+<div class="ef"><span class="fn2">can_update</span><span class="ft2">Boolean</span></div>
+<div class="ef"><span class="fn2">can_delete</span><span class="ft2">Boolean</span></div>
+</div>
+<div class="et"><div class="en">audit_logs_v2（审计日志）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-fk">FK</span><span class="fn2">user_id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">action</span><span class="ft2">String(100)</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">resource_type</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="fn2">detail</span><span class="ft2">JSON</span></div>
+<div class="ef"><span class="fn2">created_at</span><span class="ft2">DateTime</span></div>
+</div>
+<div class="et"><div class="en">check_units（巡检单元）</div>
+<div class="ef"><span class="ky k-pk">PK</span><span class="fn2">id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">name</span><span class="ft2">String(100)</span></div>
+<div class="ef"><span class="ky k-fk">FK</span><span class="fn2">platform_id</span><span class="ft2">Integer</span></div>
+<div class="ef"><span class="ky k-nn">NN</span><span class="fn2">check_type</span><span class="ft2">String(50)</span></div>
+<div class="ef"><span class="fn2">cron_expr</span><span class="ft2">String(100)</span></div>
+</div>
+</div></div>
+
+<div class="cg">
+<div class="card"><div class="cti">alerts（告警）</div><div class="cbdy"><ul><li><strong>id</strong> PK Integer</li><li><strong>asset_id</strong> FK Integer</li><li><strong>level</strong> String(20) — critical/warning/info</li><li><strong>message</strong> Text</li><li><strong>is_resolved</strong> Boolean</li></ul></div></div>
+<div class="card"><div class="cti">migration_jobs（迁移任务）</div><div class="cbdy"><ul><li><strong>id</strong> PK Integer</li><li><strong>source_platform_id</strong> FK</li><li><strong>target_platform_id</strong> FK</li><li><strong>vm_list</strong> JSON</li><li><strong>status</strong> String — pending/running/done/failed</li></ul></div></div>
+</div>
+
+<h2 id="a32">3.2 数据库迁移</h2>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 创建迁移（自动检测模型变更）</span>
+alembic revision --autogenerate -m <span class="st2">"add_alerts_table"</span>
+
+<span class="cm"># 应用所有待执行迁移</span>
+alembic upgrade head
+
+<span class="cm"># 回滚一个版本</span>
+alembic downgrade -<span class="nu">1</span>
+
+<span class="cm"># 查看当前版本</span>
+alembic current
+
+<span class="cm"># 查看迁移历史</span>
+alembic history --verbose</code></pre></div>
+
+<h2 id="a33">3.3 备份与恢复</h2>
+<h3>SQLite 备份（开发环境）</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 直接复制数据库文件</span>
+cp data/sre.db data/sre_backup_$(date +%Y%m%d).db
+
+<span class="cm"># 或使用 SQLite 的 .backup 命令</span>
+sqlite3 data/sre.db <span class="st2">".backup 'data/sre_backup.db'"</span></code></pre></div>
+
+<h3>PostgreSQL 备份（生产环境）</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 全量备份</span>
+pg_dump -U sre_user -h localhost sre_db > sre_backup_$(date +%Y%m%d).sql
+
+<span class="cm"># 压缩备份</span>
+pg_dump -U sre_user sre_db | gzip > sre_backup_$(date +%Y%m%d).sql.gz
+
+<span class="cm"># 恢复</span>
+psql -U sre_user sre_db &lt; sre_backup_20240101.sql</code></pre></div>
+
+<h3>自动备份脚本</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm">#!/bin/bash</span>
+<span class="cm"># /opt/sre/scripts/backup.sh — 每日凌晨2点自动备份</span>
+BACKUP_DIR=<span class="st2">"/opt/sre/backups"</span>
+DB_NAME=<span class="st2">"sre_db"</span>
+DB_USER=<span class="st2">"sre_user"</span>
+DATE=$(date +%Y%m%d_%H%M%S)
+
+pg_dump -U <span class="va">$DB_USER</span> <span class="va">$DB_NAME</span> | gzip > <span class="va">$BACKUP_DIR</span>/backup_<span class="va">$DATE</span>.sql.gz
+
+<span class="cm"># 保留最近30天备份</span>
+find <span class="va">$BACKUP_DIR</span> -name <span class="st2">"backup_*.sql.gz"</span> -mtime +<span class="nu">30</span> -delete</code></pre></div>

@@ -1,0 +1,52 @@
+declare module 'lucide-react' {
+  import { FC, SVGProps } from 'react'
+  export const Search: FC<SVGProps<SVGSVGElement>>
+  export const Bell: FC<SVGProps<SVGSVGElement>>
+  export const User: FC<SVGProps<SVGSVGElement>>
+  export const LogOut: FC<SVGProps<SVGSVGElement>>
+  export const Server: FC<SVGProps<SVGSVGElement>>
+  export const Monitor: FC<SVGProps<SVGSVGElement>>
+  export const HardDrive: FC<SVGProps<SVGSVGElement>>
+  export const RefreshCw: FC<SVGProps<SVGSVGElement>>
+  export const Plus: FC<SVGProps<SVGSVGElement>>
+  export const Zap: FC<SVGProps<SVGSVGElement>>
+  export const ArrowRight: FC<SVGProps<SVGSVGElement>>
+  export const ArrowUpRight: FC<SVGProps<SVGSVGElement>>
+  export const ArrowDownRight: FC<SVGProps<SVGSVGElement>>
+  export const Minus: FC<SVGProps<SVGSVGElement>>
+  export const CheckCircle: FC<SVGProps<SVGSVGElement>>
+  export const XCircle: FC<SVGProps<SVGSVGElement>>
+  export const Loader2: FC<SVGProps<SVGSVGElement>>
+  export const ShieldCheck: FC<SVGProps<SVGSVGElement>>
+  export const AlertTriangle: FC<SVGProps<SVGSVGElement>>
+  export const Play: FC<SVGProps<SVGSVGElement>>
+  export const GitMerge: FC<SVGProps<SVGSVGElement>>
+  export const Trash2: FC<SVGProps<SVGSVGElement>>
+  export const Clock: FC<SVGProps<SVGSVGElement>>
+  export const Settings: FC<SVGProps<SVGSVGElement>>
+  export const ChevronDown: FC<SVGProps<SVGSVGElement>>
+  export const ChevronRight: FC<SVGProps<SVGSVGElement>>
+  export const X: FC<SVGProps<SVGSVGElement>>
+  export const Filter: FC<SVGProps<SVGSVGElement>>
+  export const Download: FC<SVGProps<SVGSVGElement>>
+  export const Upload: FC<SVGProps<SVGSVGElement>>
+  export const Copy: FC<SVGProps<SVGSVGElement>>
+  export const ExternalLink: FC<SVGProps<SVGSVGElement>>
+  export const Info: FC<SVGProps<SVGSVGElement>>
+  export const Check: FC<SVGProps<SVGSVGElement>>
+  export const AlertCircle: FC<SVGProps<SVGSVGElement>>
+  export const Activity: FC<SVGProps<SVGSVGElement>>
+  export const BarChart3: FC<SVGProps<SVGSVGElement>>
+  export const PieChart: FC<SVGProps<SVGSVGElement>>
+  export const TrendingUp: FC<SVGProps<SVGSVGElement>>
+  export const Calendar: FC<SVGProps<SVGSVGElement>>
+  export const FileText: FC<SVGProps<SVGSVGElement>>
+  export const Database: FC<SVGProps<SVGSVGElement>>
+  export const Network: FC<SVGProps<SVGSVGElement>>
+  export const Container: FC<SVGProps<SVGSVGElement>>
+  export const Box: FC<SVGProps<SVGSVGElement>>
+  export const Layers: FC<SVGProps<SVGSVGElement>>
+  export const Cpu: FC<SVGProps<SVGSVGElement>>
+  export const MemoryStick: FC<SVGProps<SVGSVGElement>>
+  [key: string]: FC<SVGProps<SVGSVGElement>>
+}

@@ -1,0 +1,64 @@
+<!-- 10. Development Guide -->
+<h1 id="a10">10. 开发指南</h1>
+
+<h2 id="a101">10.1 项目结构</h2>
+<div class="ftree">
+<span class="fd">SREv4/</span>
+<span class="fl">&#9500;&#9472;&#9472; backend/</span>
+<span class="fl">&#9474;   &#9500;&#9472;&#9472; app/</span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; api/v1/        <span class="cm"># V2 API 路由</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; services/v2/   <span class="cm"># V2 服务层</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; core/          <span class="cm"># 凭证、registry</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; models/        <span class="cm"># ORM 模型</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; adapters/      <span class="cm"># 平台适配器</span></span>
+<span class="fl">&#9474;   &#9474;   &#9492;&#9472;&#9472; main.py        <span class="cm"># FastAPI 入口</span></span>
+<span class="fl">&#9474;   &#9500;&#9472;&#9472; tests/             <span class="cm"># 测试</span></span>
+<span class="fl">&#9474;   &#9500;&#9472;&#9472; alembic/           <span class="cm"># 数据库迁移</span></span>
+<span class="fl">&#9474;   &#9492;&#9472;&#9472; requirements.txt</span>
+<span class="fl">&#9500;&#9472;&#9472; frontend/</span>
+<span class="fl">&#9474;   &#9500;&#9472;&#9472; src/</span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; pages/         <span class="cm"># 页面组件</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; api/           <span class="cm"># API 客户端</span></span>
+<span class="fl">&#9474;   &#9474;   &#9500;&#9472;&#9472; components/    <span class="cm"># UI 组件</span></span>
+<span class="fl">&#9474;   &#9474;   &#9492;&#9472;&#9472; stores/        <span class="cm"># 状态管理</span></span>
+<span class="fl">&#9474;   &#9492;&#9472;&#9472; package.json</span>
+<span class="fl">&#9500;&#9472;&#9472; scripts/                <span class="cm"># 启动脚本</span></span>
+<span class="fl">&#9492;&#9472;&#9472; docs/                   <span class="cm"># 文档</span></span>
+</div>
+
+<h2 id="a102">10.2 添加新功能</h2>
+<div class="steps">
+<div class="step"><div class="stp-t">1. 定义数据模型</div><div class="stp-c">在 <code>backend/app/models/</code> 中定义 SQLAlchemy ORM 模型类。</div></div>
+<div class="step"><div class="stp-t">2. 创建服务层</div><div class="stp-c">在 <code>backend/app/services/v2/</code> 中实现业务逻辑。</div></div>
+<div class="step"><div class="stp-t">3. 创建 API 路由</div><div class="stp-c">在 <code>backend/app/api/v1/</code> 中定义 FastAPI 路由。</div></div>
+<div class="step"><div class="stp-t">4. 添加测试</div><div class="stp-c">在 <code>backend/tests/</code> 中编写单元测试和集成测试。</div></div>
+<div class="step"><div class="stp-t">5. 注册路由</div><div class="stp-c">在 <code>backend/app/api/router.py</code> 中注册新路由。</div></div>
+<div class="step"><div class="stp-t">6. 前端页面</div><div class="stp-c">在 <code>frontend/src/pages/</code> 中创建 React 页面组件。</div></div>
+<div class="step"><div class="stp-t">7. 前端 API 客户端</div><div class="stp-c">在 <code>frontend/src/api/</code> 中添加 API 调用函数。</div></div>
+</div>
+
+<h2 id="a103">10.3 测试</h2>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 运行全部测试</span>
+cd backend && python -m pytest tests/ -v
+
+<span class="cm"># 运行特定测试文件</span>
+python -m pytest tests/services/v2/test_rbac_service.py -v
+
+<span class="cm"># 运行特定测试用例</span>
+python -m pytest tests/ -k <span class="st2">"test_create_user"</span> -v
+
+<span class="cm"># 生成覆盖率报告</span>
+python -m pytest tests/ --cov=app --cov-report=html
+
+<span class="cm"># 查看覆盖率报告</span>
+open htmlcov/index.html</code></pre></div>
+
+<div class="callout cg2"><div class="ct">测试覆盖率要求</div><p>新功能提交前，代码覆盖率需达到 <strong>80%</strong> 以上。适配器类需达到 <strong>85%</strong> 以上。</p></div>
+
+<!-- Footer -->
+<div style="margin-top:64px;padding-top:24px;border-top:1px solid var(--brd);text-align:center;color:var(--tm);font-size:13px">
+<p>SREv4 系统管理手册 v1.0 | 多平台 SRE 管理系统</p>
+<p style="margin-top:4px">最后更新：2024年</p>
+</div>
+
+</div></div>

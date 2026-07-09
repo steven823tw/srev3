@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"\\\"C:/Users/steven/AppData/Roaming/npm/claude\\\" --version 2>&1 && echo \\\"---\\\" && \\\"C:/Users/steven/AppData/Roaming/npm/\\\" 2>/dev/null && ls \\\"C:/Users/steven/AppData/Roaming/npm/\\\" 2>/dev/...",
+  "error": "Exit code 126\n2.1.110 (Claude Code)\n---",
+  "timestamp": "2026-07-08T03:38:33.360Z",
+  "retry_count": 2
+}

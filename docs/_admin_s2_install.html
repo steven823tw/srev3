@@ -1,0 +1,89 @@
+<!-- 2. Installation -->
+<h1 id="a2">2. 安装与部署</h1>
+
+<h2 id="a21">2.1 开发环境安装</h2>
+<h3>后端安装</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 安装 Python 依赖</span>
+cd backend
+pip install -r requirements.txt
+
+<span class="cm"># 数据库迁移</span>
+python -m alembic upgrade head
+
+<span class="cm"># 启动开发服务器</span>
+python -m uvicorn app.main:app --reload --port <span class="nu">8000</span></code></pre></div>
+
+<h3>前端安装</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code>cd frontend
+npm install
+npm run dev</code></pre></div>
+
+<h3>一键启动脚本</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># Windows</span>
+scripts\start.bat
+
+<span class="cm"># Mac/Linux</span>
+./scripts/start.sh</code></pre></div>
+
+<h2 id="a22">2.2 生产环境部署</h2>
+<h3>Docker Compose 部署</h3>
+<div class="cb"><div class="ch"><span class="cl2">yaml</span></div><pre><code><span class="kw">version</span>: <span class="st2">"3.8"</span>
+<span class="kw">services</span>:
+  <span class="fn">backend</span>:
+    <span class="kw">build</span>: ./backend
+    <span class="kw">ports</span>: [<span class="st2">"8000:8000"</span>]
+    <span class="kw">environment</span>:
+      - <span class="fn">DATABASE_URL</span>=postgresql://user:pass@db:5432/sre
+      - <span class="fn">JWT_SECRET_KEY</span>=<span class="va">${JWT_SECRET}</span>
+    <span class="kw">depends_on</span>: [db]
+  <span class="fn">frontend</span>:
+    <span class="kw">build</span>: ./frontend
+    <span class="kw">ports</span>: [<span class="st2">"3000:80"</span>]
+  <span class="fn">db</span>:
+    <span class="kw">image</span>: postgres:<span class="nu">15</span>
+    <span class="kw">volumes</span>:
+      - pgdata:/var/lib/postgresql/data
+<span class="kw">volumes</span>:
+  <span class="fn">pgdata</span>:</code></pre></div>
+
+<h3>Nginx 反向代理配置</h3>
+<div class="cb"><div class="ch"><span class="cl2">nginx</span></div><pre><code><span class="kw">server</span> {
+    <span class="fn">listen</span> <span class="nu">443</span> ssl;
+    <span class="fn">server_name</span> sre.example.com;
+
+    <span class="cm"># SSL 配置</span>
+    <span class="fn">ssl_certificate</span> /etc/ssl/certs/sre.crt;
+    <span class="fn">ssl_certificate_key</span> /etc/ssl/private/sre.key;
+
+    <span class="cm"># 前端静态文件</span>
+    <span class="kw">location</span> / {
+        <span class="fn">root</span> /var/www/frontend;
+        <span class="fn">try_files</span> <span class="va">$uri</span> /index.html;
+    }
+
+    <span class="cm"># API 反向代理</span>
+    <span class="kw">location</span> /api/ {
+        <span class="fn">proxy_pass</span> http://localhost:<span class="nu">8000</span>;
+        <span class="fn">proxy_set_header</span> Host <span class="va">$host</span>;
+        <span class="fn">proxy_set_header</span> X-Real-IP <span class="va">$remote_addr</span>;
+    }
+}</code></pre></div>
+
+<h3>SSL/TLS 配置</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 使用 Let's Encrypt 免费证书</span>
+sudo certbot --nginx -d sre.example.com
+
+<span class="cm"># 或自签名证书（开发用）</span>
+openssl req -x509 -nodes -days <span class="nu">365</span> -newkey rsa:<span class="nu">2048</span> \
+  -keyout /etc/ssl/private/sre.key \
+  -out /etc/ssl/certs/sre.crt</code></pre></div>
+
+<h2 id="a23">2.3 系统要求</h2>
+<div class="tw"><table><thead><tr><th>组件</th><th>最低要求</th><th>推荐配置</th></tr></thead><tbody>
+<tr><td>Python</td><td>3.10+</td><td>3.11+</td></tr>
+<tr><td>Node.js</td><td>18+</td><td>20 LTS</td></tr>
+<tr><td>内存</td><td>4 GB</td><td>8 GB</td></tr>
+<tr><td>磁盘</td><td>10 GB</td><td>50 GB SSD</td></tr>
+<tr><td>数据库</td><td>SQLite（开发）</td><td>PostgreSQL 15（生产）</td></tr>
+<tr><td>操作系统</td><td>Windows / macOS / Linux</td><td>Ubuntu 22.04 / CentOS 8</td></tr>
+</tbody></table></div>

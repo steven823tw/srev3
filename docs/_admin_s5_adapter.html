@@ -1,0 +1,51 @@
+<!-- 5. Adapter Framework -->
+<h1 id="a5">5. 平台适配器框架</h1>
+
+<h2 id="a51">5.1 适配器架构</h2>
+<p>适配器框架采用 <strong>抽象基类 + 工厂模式</strong>，实现多平台统一纳管：</p>
+
+<div class="dg"><div class="dt">适配器架构</div><div class="ag">
+<div class="ab acy"><div class="ico">&#128421;&#65039;</div><div class="lb">PlatformAdapter</div><div class="ds">抽象基类 (ABC)<br>定义统一接口</div></div>
+<div class="ab agn"><div class="ico">&#128268;</div><div class="lb">AdapterFactory</div><div class="ds">注册 / 创建<br>健康检查</div></div>
+<div class="ab apu"><div class="ico">&#128203;</div><div class="lb">归一化模型</div><div class="ds">NormalizedVM<br>Host / Datastore</div></div>
+<div class="ab aor"><div class="ico">&#127760;</div><div class="lb">平台 SDK</div><div class="ds">pyVmomi / libvirt<br>REST SDK / 厂商SDK</div></div>
+</div></div>
+
+<h3>核心接口</h3>
+<div class="cb"><div class="ch"><span class="cl2">python</span></div><pre><code><span class="kw">class</span> <span class="cl">PlatformAdapter</span>(<span class="fn">ABC</span>):
+    <span class="kw">async def</span> <span class="fn">connect</span>(<span class="va">self</span>) -> <span class="cl">bool</span>: ...
+    <span class="kw">async def</span> <span class="fn">disconnect</span>(<span class="va">self</span>): ...
+    <span class="kw">async def</span> <span class="fn">test_connection</span>(<span class="va">self</span>) -> <span class="cl">bool</span>: ...
+    <span class="kw">async def</span> <span class="fn">execute</span>(<span class="va">self</span>, operation: <span class="cl">str</span>, **kwargs) -> <span class="cl">dict</span>: ...</code></pre></div>
+
+<h2 id="a52">5.2 支持矩阵</h2>
+<div class="tw"><table><thead><tr><th>平台</th><th>状态</th><th>Live Migration</th><th>V2V</th><th>API / SDK</th></tr></thead><tbody>
+<tr><td>vSphere</td><td><span class="st st-ok">完整</span></td><td>&#9989; vMotion</td><td>&#9989;</td><td>pyVmomi</td></tr>
+<tr><td>KVM</td><td><span class="st st-ok">完整</span></td><td>&#9989; virsh migrate</td><td>&#9989;</td><td>libvirt</td></tr>
+<tr><td>FusionCompute</td><td><span class="st st-dev">开发中</span></td><td>&#9989;</td><td>&#128295;</td><td>REST SDK</td></tr>
+<tr><td>CNware</td><td><span class="st st-dev">开发中</span></td><td>&#128295;</td><td>&#128295;</td><td>厂商 SDK</td></tr>
+<tr><td>OpenStack</td><td><span class="st st-dev">开发中</span></td><td>&#9989;</td><td>&#9989;</td><td>openstacksdk</td></tr>
+</tbody></table></div>
+
+<h2 id="a53">5.3 添加新平台适配器</h2>
+<div class="steps">
+<div class="step"><div class="stp-t">1. 继承 PlatformAdapter ABC</div><div class="stp-c">在 <code>backend/app/adapters/</code> 下创建新文件，继承抽象基类并实现所有接口方法。</div></div>
+<div class="step"><div class="stp-t">2. 实现核心方法</div><div class="stp-c">实现 <code>connect</code>、<code>disconnect</code>、<code>test_connection</code>、<code>execute</code> 四个核心方法。</div></div>
+<div class="step"><div class="stp-t">3. 注册到 AdapterFactory</div><div class="stp-c">使用 <code>AdapterFactory.register("new_platform", NewPlatformAdapter)</code> 完成注册。</div></div>
+<div class="step"><div class="stp-t">4. 添加测试</div><div class="stp-c">编写单元测试和集成测试，最低代码覆盖率 80%。</div></div>
+</div>
+
+<div class="cb"><div class="ch"><span class="cl2">python</span></div><pre><code><span class="kw">from</span> app.adapters.base <span class="kw">import</span> PlatformAdapter
+<span class="kw">from</span> app.adapters.factory <span class="kw">import</span> AdapterFactory
+
+<span class="kw">class</span> <span class="cl">OpenStackAdapter</span>(<span class="fn">PlatformAdapter</span>):
+    <span class="kw">async def</span> <span class="fn">connect</span>(<span class="va">self</span>):
+        <span class="kw">import</span> openstack
+        <span class="va">self</span>.conn = openstack.connect(**<span class="va">self</span>.credentials)
+
+    <span class="kw">async def</span> <span class="fn">execute</span>(<span class="va">self</span>, operation, **kwargs):
+        <span class="kw">if</span> operation == <span class="st2">"list_vms"</span>:
+            <span class="kw">return</span> <span class="va">self</span>.conn.compute.servers()
+
+<span class="cm"># 注册</span>
+AdapterFactory.register(<span class="st2">"openstack"</span>, OpenStackAdapter)</code></pre></div>

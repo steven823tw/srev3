@@ -1,0 +1,39 @@
+<!-- 4. RBAC -->
+<h1 id="a4">4. RBAC 权限管理</h1>
+
+<h2 id="a41">4.1 角色定义</h2>
+<div class="tw"><table><thead><tr><th>角色</th><th>权限等级</th><th>说明</th></tr></thead><tbody>
+<tr><td><span class="st st-dev">admin</span></td><td>完全控制</td><td>创建/读取/修改/删除所有资源，用户管理</td></tr>
+<tr><td><span class="st st-par">operator</span></td><td>操作权限</td><td>读取所有资源 + 执行操作（巡检、迁移），无创建/修改/删除</td></tr>
+<tr><td><span class="st st-ok">viewer</span></td><td>只读</td><td>仅可查看，不可执行任何变更操作</td></tr>
+</tbody></table></div>
+
+<div class="callout ci2"><div class="ct">首个用户自动为 admin</div><p>系统 bootstrap 时创建的第一个用户自动获得 <code>admin</code> 角色，之后由该 admin 用户为其他用户分配角色。</p></div>
+
+<h2 id="a42">4.2 权限矩阵</h2>
+<div class="tw"><table><thead><tr><th>资源</th><th>admin</th><th>operator</th><th>viewer</th></tr></thead><tbody>
+<tr><td>platform（平台）</td><td>CRUD</td><td>R</td><td>R</td></tr>
+<tr><td>asset（资产）</td><td>CRUD</td><td>R</td><td>R</td></tr>
+<tr><td>inspection（巡检）</td><td>CRUD</td><td>R + execute</td><td>R</td></tr>
+<tr><td>operation（操作）</td><td>CRUD</td><td>R + execute</td><td>R</td></tr>
+<tr><td>user（用户）</td><td>CRUD</td><td>—</td><td>R</td></tr>
+<tr><td>audit_log（审计日志）</td><td>R</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<p>其中：<strong>C</strong>=创建, <strong>R</strong>=读取, <strong>U</strong>=修改, <strong>D</strong>=删除, <strong>execute</strong>=执行操作</p>
+
+<h2 id="a43">4.3 用户管理</h2>
+<h3>创建用户</h3>
+<p>admin 用户可通过 <code>POST /api/v1/rbac/users</code> 创建新用户。新用户邮箱需唯一，密码使用 bcrypt 哈希存储。</p>
+
+<h3>编辑用户</h3>
+<p>可修改用户角色、邮箱、状态（激活/停用）。不可修改用户名。</p>
+
+<h3>停用用户（软删除）</h3>
+<p>停用操作设置 <code>is_active=False</code>，用户记录保留在数据库中，审计日志不受影响。</p>
+
+<h3>审计日志</h3>
+<p>所有 create/update/delete 操作自动记录到 <code>audit_logs_v2</code> 表，包括：操作者、操作类型、资源、变更前后的数据、时间戳。</p>
+
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 查看最近审计日志</span>
+curl -H <span class="st2">"Authorization: Bearer &lt;token&gt;"</span> \
+  http://localhost:<span class="nu">8000</span>/api/v1/audit-logs?limit=<span class="nu">50</span></code></pre></div>

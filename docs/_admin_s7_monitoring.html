@@ -1,0 +1,59 @@
+<!-- 7. Monitoring -->
+<h1 id="a7">7. 监控与告警</h1>
+
+<h2 id="a71">7.1 系统健康检查</h2>
+<p>提供 <code>GET /health</code> 端点用于健康检查：</p>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code>curl http://localhost:<span class="nu">8000</span>/health
+
+<span class="cm"># 返回示例</span>
+{
+  <span class="st2">"status"</span>: <span class="st2">"healthy"</span>,
+  <span class="st2">"database"</span>: <span class="st2">"connected"</span>,
+  <span class="st2">"platforms"</span>: {
+    <span class="st2">"vsphere-prod"</span>: <span class="st2">"connected"</span>,
+    <span class="st2">"kvm-test"</span>: <span class="st2">"connected"</span>
+  },
+  <span class="st2">"version"</span>: <span class="st2">"4.0.0"</span>
+}</code></pre></div>
+
+<h3>检查项</h3>
+<div class="tw"><table><thead><tr><th>检查项</th><th>说明</th><th>失败影响</th></tr></thead><tbody>
+<tr><td>数据库连接</td><td>验证数据库可达性</td><td>所有 API 不可用</td></tr>
+<tr><td>平台连接状态</td><td>检查各平台 API 连通性</td><td>平台相关操作失败</td></tr>
+<tr><td>内存使用率</td><td>系统内存监控</td><td>性能下降</td></tr>
+<tr><td>磁盘空间</td><td>防止日志写满磁盘</td><td>写入失败</td></tr>
+</tbody></table></div>
+
+<h2 id="a72">7.2 日志管理</h2>
+<h3>结构化日志（structlog）</h3>
+<div class="cb"><div class="ch"><span class="cl2">python</span></div><pre><code><span class="kw">import</span> structlog
+logger = structlog.get_logger()
+
+<span class="cm"># 结构化日志输出（JSON 格式）</span>
+logger.info(
+    <span class="st2">"platform_operation"</span>,
+    platform=<span class="st2">"vsphere-prod"</span>,
+    operation=<span class="st2">"live_migration"</span>,
+    vm_id=<span class="st2">"vm-12345"</span>,
+    status=<span class="st2">"success"</span>,
+    duration_ms=<span class="nu">3420</span>
+)</code></pre></div>
+
+<h3>日志级别配置</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 开发环境</span>
+LOG_LEVEL=debug python -m uvicorn app.main:app
+
+<span class="cm"># 生产环境</span>
+LOG_LEVEL=warning python -m uvicorn app.main:app --workers <span class="nu">4</span></code></pre></div>
+
+<h3>日志轮转</h3>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># logrotate 配置 /etc/logrotate.d/sre</span>
+/opt/sre/logs/*.log {
+    daily
+    rotate <span class="nu">30</span>
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create <span class="nu">0644</span> sre sre
+}</code></pre></div>

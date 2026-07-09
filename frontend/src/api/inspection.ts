@@ -1,0 +1,101 @@
+/** Inspection API client — SREv4 V2 endpoints. */
+import { httpClient } from "./client";
+import type {
+  CheckResult,
+  CheckUnit,
+  HealthScore,
+  InspectionRun,
+  InspectionRunRequest,
+  Ticket,
+} from "@/types";
+
+// ─── Aliases for filters ───────────────────────────────────────
+
+export interface ResultFilters {
+  run_id?: string;
+  check_unit_id?: string;
+  status?: string;
+  target_name?: string;
+  platform?: string;
+  category?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface TicketFilters {
+  status?: string;
+  risk_level?: string;
+  platform?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page?: number;
+  pages?: number;
+}
+
+// ─── API Calls ──────────────────────────────────────────────────
+
+/** 触发巡检 */
+export async function runInspection(
+  platforms?: string[],
+  categories?: string[],
+): Promise<InspectionRun> {
+  const body: InspectionRunRequest = {};
+  if (platforms?.length) body.platform = platforms[0];
+  return httpClient.post<InspectionRun>("/inspection/run", body);
+}
+
+/** 获取巡检结果列表 */
+export async function getInspectionResults(
+  runId?: string,
+  filters?: ResultFilters,
+): Promise<PaginatedResponse<CheckResult>> {
+  const params: Record<string, unknown> = { ...filters };
+  if (runId) params.run_id = runId;
+  const raw = await httpClient.get<CheckResult[]>("/inspection/results", params);
+  const items = Array.isArray(raw) ? raw : [];
+  return { items, total: items.length };
+}
+
+/** 获取巡检检查项定义 */
+export async function getCheckUnits(
+  platform?: string,
+  category?: string,
+): Promise<CheckUnit[]> {
+  const params: Record<string, string> = {};
+  if (platform) params.platform = platform;
+  if (category) params.category = category;
+  const raw = await httpClient.get<CheckUnit[]>("/inspection/check-units", params);
+  return Array.isArray(raw) ? raw : [];
+}
+
+/** 获取健康评分 */
+export async function getHealthScore(): Promise<HealthScore> {
+  return httpClient.get<HealthScore>("/inspection/health/score");
+}
+
+/** 获取巡检记录列表 */
+export async function getInspectionRuns(params?: {
+  platform?: string;
+  status?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<PaginatedResponse<InspectionRun>> {
+  const raw = await httpClient.get<InspectionRun[]>("/inspection/runs", params);
+  const items = Array.isArray(raw) ? raw : [];
+  return { items, total: items.length };
+}
+
+/** 获取修复工单列表 (关联巡检) */
+export async function getInspectionTickets(
+  filters?: TicketFilters,
+): Promise<PaginatedResponse<Ticket>> {
+  const params: Record<string, unknown> = { ...filters };
+  const raw = await httpClient.get<Ticket[]>("/tickets", params);
+  const items = Array.isArray(raw) ? raw : [];
+  return { items, total: items.length };
+}

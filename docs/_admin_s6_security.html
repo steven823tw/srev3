@@ -1,0 +1,41 @@
+<!-- 6. Security -->
+<h1 id="a6">6. 安全配置</h1>
+
+<h2 id="a61">6.1 凭据加密</h2>
+<div class="tw"><table><thead><tr><th>加密项</th><th>算法</th><th>说明</th></tr></thead><tbody>
+<tr><td>平台凭据</td><td>AES-256-GCM</td><td>PBKDF2 密钥派生 + Fernet 对称加密</td></tr>
+<tr><td>用户密码</td><td>bcrypt</td><td>单向哈希，salt 随机生成</td></tr>
+<tr><td>JWT Token</td><td>HS256 / RS256</td><td>python-jose 库实现</td></tr>
+<tr><td>传输通道</td><td>TLS 1.2+</td><td>Nginx 层 SSL 终止</td></tr>
+</tbody></table></div>
+
+<div class="callout cw"><div class="ct">安全警告</div><p>生产环境中 <code>JWT_SECRET_KEY</code> 必须使用强随机字符串（至少 32 字节），定期轮换，并存储在安全的密钥管理服务中。</p></div>
+
+<h3>CORS 配置</h3>
+<div class="cb"><div class="ch"><span class="cl2">python</span></div><pre><code><span class="cm"># backend/app/core/config.py</span>
+<span class="kw">class</span> <span class="cl">Settings</span>:
+    CORS_ORIGINS: <span class="cl">List</span>[<span class="cl">str</span>] = [<span class="st2">"http://localhost:5173"</span>]
+    <span class="cm"># 生产环境应明确指定域名</span>
+    <span class="cm"># CORS_ORIGINS = ["https://sre.example.com"]</span></code></pre></div>
+
+<h2 id="a62">6.2 环境变量</h2>
+<div class="cb"><div class="ch"><span class="cl2">bash</span></div><pre><code><span class="cm"># 应用配置</span>
+APP_ENV=production
+LOG_LEVEL=INFO
+
+<span class="cm"># 认证</span>
+JWT_SECRET_KEY=your-strong-secret-key-here
+JWT_ALGORITHM=HS256
+JWT_EXPIRE_HOURS=<span class="nu">24</span>
+
+<span class="cm"># 数据库</span>
+DATABASE_URL=postgresql://user:pass@localhost:<span class="nu">5432</span>/sre_db
+
+<span class="cm"># CORS</span>
+CORS_ORIGINS=https://sre.example.com
+
+<span class="cm"># 开发配置</span>
+DEV_DEFAULT_USER=admin
+SQL_ECHO=false</code></pre></div>
+
+<div class="callout ci2"><div class="ct">环境配置文件</div><p>使用 <code>.env</code> 文件管理环境变量（已加入 <code>.gitignore</code>）。生产环境建议使用 Docker secrets 或 Kubernetes secrets。</p></div>

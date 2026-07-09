@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SREv4 运维管理系统 - 操作手册</title>
+<style>
+*,*::before,*{box-sizing:border-box;margin:0;padding:0}
+:root{--sb-bg:#1a1d23;--sb-hv:#252830;--sb-act:#2d3140;--sb-txt:#b8c0cc;--sb-txt-act:#fff;--acc:#4f8cf7;--acc-lt:rgba(79,140,247,.12);--cbg:#f5f6f8;--card:#fff;--tp:#1a1d23;--ts:#5a6072;--tm:#8b919e;--brd:#e2e5ea;--brd-l:#edeef1;--ok:#22c55e;--okbg:rgba(34,197,94,.08);--wn:#f59e0b;--wnbg:rgba(245,158,11,.08);--dn:#ef4444;--dnbg:rgba(239,68,68,.08);--inf:#3b82f6;--infbg:rgba(59,130,246,.08);--shs:0 1px 2px rgba(0,0,0,.04);--shm:0 4px 12px rgba(0,0,0,.08);--r:8px;--rs:4px}
+html{scroll-behavior:smooth;font-size:16px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--cbg);color:var(--tp);line-height:1.7;display:flex;min-height:100vh}
+.sb{width:260px;min-width:260px;background:var(--sb-bg);color:var(--sb-txt);position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:100;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+.sb::-webkit-scrollbar{width:4px}
+.sb::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+.sb-hdr{padding:24px 20px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
+.sb-lg{display:flex;align-items:center;gap:10px}
+.sb-lg-ico{width:36px;height:36px;background:linear-gradient(135deg,var(--acc),#6c5ce7);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff}
+.sb-lg-txt{font-size:15px;font-weight:600;color:#fff}
+.sb-lg-ver{font-size:11px;color:var(--acc);margin-top:2px;letter-spacing:.5px}
+.sb-sec{padding:16px 12px 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.3)}
+.sb-nav{padding:0 8px}
+.sb-nav a{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--rs);color:var(--sb-txt);text-decoration:none;font-size:13.5px;transition:all .15s;margin-bottom:1px}
+.sb-nav a:hover{background:var(--sb-hv);color:#fff}
+.sb-nav a.act{background:var(--sb-act);color:var(--sb-txt-act);font-weight:500}
+.main{margin-left:260px;flex:1;min-width:0}
+.ct{max-width:920px;margin:0 auto;padding:48px 40px 80px}
+.ph{margin-bottom:48px;padding-bottom:24px;border-bottom:1px solid var(--brd)}
+.pt{font-size:32px;font-weight:700;color:var(--tp);margin-bottom:8px}
+.ps{font-size:16px;color:var(--ts)}
+h1{font-size:28px;font-weight:700;margin:48px 0 16px;padding-bottom:12px;border-bottom:2px solid var(--acc);color:var(--tp);scroll-margin-top:20px}
+h2{font-size:22px;font-weight:600;margin:40px 0 14px;color:var(--tp);scroll-margin-top:20px}
+h3{font-size:18px;font-weight:600;margin:32px 0 12px;color:var(--tp)}
+h4{font-size:15px;font-weight:600;margin:24px 0 10px;color:var(--ts)}
+p{margin-bottom:14px;color:var(--ts)}
+strong{color:var(--tp);font-weight:600}
+a{color:var(--acc);text-decoration:none}
+a:hover{text-decoration:underline}
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--brd);padding:24px;margin:20px 0;box-shadow:var(--shs)}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin:24px 0}
+.fc{background:var(--card);border:1px solid var(--brd);border-radius:var(--r);padding:20px;transition:all .2s}
+.fc:hover{box-shadow:var(--shm);border-color:var(--acc);transform:translateY(-1px)}
+.fci{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:12px}
+.fc h4{margin:0 0 8px;font-size:15px;color:var(--tp)}
+.fc p{font-size:13px;color:var(--tm);margin:0}
+.ad{background:var(--card);border:1px solid var(--brd);border-radius:var(--r);padding:32px;margin:24px 0}
+.al{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:var(--r);margin-bottom:8px;font-size:14px;font-weight:500}
+.al:last-child{margin-bottom:0}
+.al-ico{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.al-t{font-weight:600;min-width:140px}
+.al-d{color:var(--tm);font-size:13px;margin-left:auto}
+.al-ar{text-align:center;color:var(--tm);font-size:18px;padding:4px 0}
+.la{background:rgba(79,140,247,.08);border:1px solid rgba(79,140,247,.2)}
+.ls{background:rgba(108,92,231,.08);border:1px solid rgba(108,92,231,.2)}
+.lc{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2)}
+.ld{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2)}
+.li{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.15)}
+.tw{overflow-x:auto;margin:20px 0;border-radius:var(--r);border:1px solid var(--brd)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+thead{background:var(--cbg)}
+th{padding:12px 16px;text-align:left;font-weight:600;font-size:13px;color:var(--ts);border-bottom:1px solid var(--brd);white-space:nowrap}
+td{padding:12px 16px;border-bottom:1px solid var(--brd-l);color:var(--ts);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(79,140,247,.02)}
+pre{background:#1e2028;color:#c8cdd5;border-radius:var(--r);padding:18px 20px;margin:16px 0;overflow-x:auto;font-size:13px;line-height:1.6;font-family:"SF Mono","Fira Code",Consolas,monospace}
+code{font-family:"SF Mono","Fira Code",Consolas,monospace;font-size:.9em}
+:not(pre)>code{background:var(--acc-lt);color:var(--acc);padding:2px 6px;border-radius:4px;font-size:13px}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+.badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:600;letter-spacing:.3px}
+.badge-ok{background:var(--okbg);color:var(--ok)}
+.badge-wn{background:var(--wnbg);color:var(--wn)}
+.badge-dn{background:var(--dnbg);color:var(--dn)}
+.badge-inf{background:var(--infbg);color:var(--inf)}
+.steps{margin:24px 0}
+.step{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--brd-l)}
+.step:last-child{border-bottom:none}
+.sn{width:32px;height:32px;background:var(--acc);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.sc{flex:1}
+.sc h4{margin:0 0 6px;color:var(--tp)}
+.sc p{font-size:14px;margin:0}
+.note{border-radius:var(--r);padding:16px 20px;margin:20px 0;font-size:14px;display:flex;gap:12px;line-height:1.6}
+.ni{flex-shrink:0;font-size:18px;margin-top:1px}
+.n-inf{background:var(--infbg);border-left:3px solid var(--inf)}
+.n-wn{background:var(--wnbg);border-left:3px solid var(--wn)}
+.n-dn{background:var(--dnbg);border-left:3px solid var(--dn)}
+.n-ok{background:var(--okbg);border-left:3px solid var(--ok)}
+.scr{background:linear-gradient(135deg,#fafbfc,#f0f1f3);border:2px dashed var(--brd);border-radius:var(--r);padding:48px 24px;text-align:center;margin:20px 0;color:var(--tm);font-size:14px}
+.scr-t{font-weight:600;color:var(--ts);font-size:16px;margin:8px 0 4px}
+.scr-d{font-size:12px}
+.ms{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.mst{background:var(--card);border:1px solid var(--brd);border-radius:var(--r);padding:16px;text-align:center}
+.msv{font-size:28px;font-weight:700;color:var(--tp)}
+.msl{font-size:12px;color:var(--tm);margin-top:4px}
+.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0}
+.pc{background:var(--card);border:1px solid var(--brd);border-radius:var(--r);padding:16px;text-align:center}
+.pci{width:40px;height:40px;margin:0 auto 8px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.pcn{font-weight:600;font-size:13px}
+.pcs{font-size:11px;margin-top:4px}
+.pipe{display:flex;align-items:center;gap:0;margin:24px 0;overflow-x:auto;padding:8px 0}
+.ps-step{display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--card);border:1px solid var(--brd);border-radius:20px;font-size:12.5px;white-space:nowrap;color:var(--ts)}
+.ps-step.act{background:var(--acc-lt);border-color:var(--acc);color:var(--acc);font-weight:600}
+.ps-step.done{background:var(--okbg);border-color:rgba(34,197,94,.3);color:var(--ok)}
+.ps-ar{color:var(--tm);padding:0 4px;font-size:12px}
+kbd{display:inline-block;padding:2px 6px;font-size:12px;font-family:inherit;color:var(--tp);background:var(--card);border:1px solid var(--brd);border-radius:4px;box-shadow:0 1px 0 var(--brd);font-weight:500}
+.faq{background:var(--card);border:1px solid var(--brd);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+.faq-q{padding:16px 20px;font-weight:600;font-size:15px;color:var(--tp);display:flex;align-items:center;gap:10px}
+.faq-q::before{content:'Q';width:24px;height:24px;background:var(--acc-lt);color:var(--acc);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.faq-a{padding:0 20px 16px 54px;font-size:14px;color:var(--ts);line-height:1.7}
+.footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--brd);text-align:center;font-size:13px;color:var(--tm)}
+.toc{background:var(--card);border:1px solid var(--brd);border-radius:var(--r);padding:20px 24px;margin:24px 0 40px}
+.toc-t{font-weight:600;font-size:14px;margin-bottom:12px;color:var(--tp)}
+.toc ul{list-style:none;padding:0}
+.toc li{padding:4px 0}
+.toc a{font-size:13.5px;color:var(--ts);text-decoration:none;transition:color .15s}
+.toc a:hover{color:var(--acc)}
+.toc-l2{padding-left:16px}
+.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.sd-g{background:var(--ok)}
+.sd-r{background:var(--dn)}
+.sd-y{background:var(--wn)}
+.sd-gr{background:var(--tm)}
+@media print{.sb{display:none}.main{margin-left:0}.ct{padding:24px;max-width:100%}body{background:#fff}.card,.fc,.note,.faq{break-inside:avoid}h1,h2,h3{break-after:avoid}pre{white-space:pre-wrap;word-break:break-all;border:1px solid #ddd}}
+@media(max-width:1024px){.ct{padding:32px 24px 60px}}
+@media(max-width:768px){.sb{transform:translateX(-100%)}.main{margin-left:0}.ct{padding:24px 16px 48px}.ms{grid-template-columns:repeat(2,1fr)}.fg{grid-template-columns:1fr}}
+</style>
+</head><body>
+<aside class="sb" id="sidebar">
+<div class="sb-hdr"><div class="sb-lg"><div class="sb-lg-ico">S</div><div><div class="sb-lg-txt">SREv4</div><div class="sb-lg-ver">v4.0.0</div></div></div></div></div>
+<div class="sb-sec">目录</div>
+<nav class="sb-nav">
+<a href="#overview" class="act">&#128203; 系统概述</a>
+<a href="#quickstart">&#128640; 快速开始</a>
+<a href="#modules">&#9881;&#65039; 功能模块</a>
+<a href="#dashboard">&#128202; 仪表盘</a>
+<a href="#platforms">&#128229; 平台管理</a>
+<a href="#resources">&#128678; 资源管理</a>
+<a href="#inspection">&#128269; 巡检中心</a>
+<a href="#alerts">&#128276; 告警中心</a>
+<a href="#operations">&#128591; 运维操作</a>
+<a href="#migration">&#128230; 迁移中心</a>
+<a href="#guide">&#128218; 操作指南</a>
+<a href="#faq">&#10067; 常见问题</a>
+<a href="#shortcuts">&#128225; 快捷键</a>
+</nav>
+</aside>
+
+<div class="main"><div class="ct">
+<div class="ph">
+  <div class="pt">SREv4 操作手册</div>
+  <div class="ps">多平台 SRE 运维管理系统 | Multi-Platform SRE Management System | v4.0.0</div>
+</div>
+
+<div class="toc"><div class="toc-t">&#128196; 目录</div><ul>
+<li><a href="#overview">1. 系统概述</a></li>
+<li class="toc-l2"><a href="#what-is">1.1 系统简介</a></li>
+<li class="toc-l2"><a href="#features-list">1.2 核心能力</a></li>
+<li class="toc-l2"><a href="#architecture">1.3 系统架构</a></li>
+<li><a href="#quickstart">2. 快速开始</a></li>
+<li><a href="#modules">3. 功能模块详解</a></li>
+<li class="toc-l2"><a href="#dashboard">3.1 仪表盘</a></li>
+<li class="toc-l2"><a href="#platforms">3.2 平台管理</a></li>
+<li class="toc-l2"><a href="#resources">3.3 资源管理</a></li>
+<li class="toc-l2"><a href="#inspection">3.4 巡检中心</a></li>
+<li class="toc-l2"><a href="#alerts">3.5 告警中心</a></li>
+<li class="toc-l2"><a href="#operations">3.6 运维操作</a></li>
+<li class="toc-l2"><a href="#migration">3.7 迁移中心</a></li>
+<li><a href="#guide">4. 操作指南</a></li>
+<li><a href="#faq">5. 常见问题</a></li>
+<li><a href="#shortcuts">6. 快捷键</a></li>
+</ul></div>
+
+<!-- ============ 1. 系统概述 ============ -->
+<h1 id="overview">1. 系统概述</h1>
+<h2 id="what-is">1.1 SREv4 是什么</h2>
+<p><strong>SREv4</strong> 是一套面向多平台混合 IT 基础设施的 SRE（Site Reliability Engineering）运维管理系统。系统提供统一入口来管理企业内五大主流虚拟化平台，实现跨平台资源的集中管控、自动化巡检和智能化运维。</p>
+<div class="note n-inf"><span class="ni">&#128161;</span><div>SREv4 的核心理念是 "<strong>单一平台管理多云基础设施</strong>" — 无论你运行 VMware 私有云、华为 FusionCompute 集群、国产 CNware 平台、OpenStack 开源云还是 KVM 宿主机，都通过一个界面完成所有运维操作。</div></div>
+<h3>支持的虚拟化平台</h3>
+<div class="pl">
+<div class="pc"><div class="pci" style="background:rgba(59,130,246,.12);color:#3b82f6">VM</div><div class="pcn">VMware vSphere</div><div class="pcs"><span class="sdot sd-g"></span>已支持</div></div>
+<div class="pc"><div class="pci" style="background:rgba(239,68,68,.12);color:#ef4444">FC</div><div class="pcn">华为 FusionCompute</div><div class="pcs"><span class="sdot sd-g"></span>已支持</div></div>
+<div class="pc"><div class="pci" style="background:rgba(245,158,11,.12);color:#f59e0b">CN</div><div class="pcn">CNware</div><div class="pcs"><span class="sdot sd-g"></span>已支持</div></div>
+<div class="pc"><div class="pci" style="background:rgba(108,92,231,.12);color:#6c5ce7">OS</div><div class="pcn">OpenStack</div><div class="pcs"><span class="sdot sd-g"></span>已支持</div></div>
+<div class="pc"><div class="pci" style="background:rgba(34,197,94,.12);color:#22c55e">KV</div><div class="pcn">KVM</div><div class="pcs"><span class="sdot sd-g"></span>已支持</div></div>
+</div>
+<h2 id="features-list">1.2 核心能力</h2>
+<div class="fg">
+<div class="fc"><div class="fci" style="background:rgba(59,130,246,.1);color:#3b82f6">&#128229;</div><h4>平台接入</h4><p>向导式注册五大平台，自动发现资源拓扑，支持 SSL/TLS 加密连接</p></div>
+<div class="fc"><div class="fci" style="background:rgba(108,92,231,.1);color:#6c5ce7">&#128202;</div><h4>资产同步</h4><p>定时或手动同步 VM/Host/Datastore 资产到本地统一资源库</p></div>
+<div class="fc"><div class="fci" style="background:rgba(34,197,94,.1);color:#22c55e">&#128269;</div><h4>统一巡检</h4><p>6步自动化流水线：预检—快照—采集—分析—评估—修复</p></div>
+<div class="fc"><div class="fci" style="background:rgba(245,158,11,.1);color:#f59e0b">&#128276;</div><h4>告警管理</h4><p>统一收集各平台告警，P0-P4 分级，支持确认、解决和工单创建</p></div>
+<div class="fc"><div class="fci" style="background:rgba(239,68,68,.1);color:#ef4444">&#128591;</div><h4>运维操作</h4><p>90个注册原子操作，覆盖计算/存储/网络/安全等10大分类</p></div>
+<div class="fc"><div class="fci" style="background:rgba(108,92,231,.1);color:#6c5ce7">&#128230;</div><h4>迁移中心</h4><p>支持同平台迁移和跨平台 V2V 转换，OVF/OVA 导入导出</p></div>
+</div>
+<h2 id="architecture">1.3 系统架构</h2>
+<p>SREv4 采用分层架构设计，从上到下分为表示层、服务层、核心引擎层、数据层和基础设施接入层：</p>
+<div class="ad">
+<div class="al la"><div class="al-ico" style="background:rgba(79,140,247,.15);color:#4f8cf7">&#128187;</div><span class="al-t">表示层</span><span class="al-d">Web UI · 仪表盘 · 操作界面</span></div>
+<div class="al-ar">&#9660;</div>
+<div class="al ls"><div class="al-ico" style="background:rgba(108,92,231,.15);color:#6c5ce7">&#9881;</div><span class="al-t">服务层</span><span class="al-d">平台管理 · 资源管理 · 巡检 · 告警 · 操作 · 迁移</span></div>
+<div class="al-ar">&#9660;</div>
+<div class="al lc"><div class="al-ico" style="background:rgba(34,197,94,.15);color:#22c55e">&#128269;</div><span class="al-t">核心引擎层</span><span class="al-d">巡检引擎 · 操作引擎 · 告警引擎 · 迁移引擎</span></div>
+<div class="al-ar">&#9660;</div>
+<div class="al ld"><div class="al-ico" style="background:rgba(245,158,11,.15);color:#f59e0b">&#128451;</div><span class="al-t">数据层</span><span class="al-d">资产数据库 · 巡检记录 · 告警历史 · 操作日志</span></div>
+<div class="al-ar">&#9660;</div>
+<div class="al li"><div class="al-ico" style="background:rgba(239,68,68,.12);color:#ef4444">&#128229;</div><span class="al-t">接入层</span><span class="al-d">vSphere · FusionCompute · CNware · OpenStack · KVM</span></div>
+</div>
+
+<!-- ============ 2. 快速开始 ============ -->
+<h1 id="quickstart">2. 快速开始</h1>
+<h2>2.1 系统要求</h2>
+<div class="tw"><table>
+<thead><tr><th>组件</th><th>最低版本</th><th>推荐版本</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>Python</strong></td><td>3.10+</td><td>3.11</td><td>后端运行环境</td></tr>
+<tr><td><strong>Node.js</strong></td><td>18+</td><td>20 LTS</td><td>前端构建工具</td></tr>
+<tr><td><strong>操作系统</strong></td><td>Windows 10 / macOS 12 / Ubuntu 20.04</td><td>-</td><td>-</td></tr>
+<tr><td><strong>内存</strong></td><td>4 GB</td><td>8 GB+</td><td>含数据库运行</td></tr>
+<tr><td><strong>磁盘</strong></td><td>2 GB 可用</td><td>10 GB+</td><td>含日志和巡检数据</td></tr>
+</tbody>
+</table></div>
+<h2>2.2 一键启动</h2>
+<p>Windows 用户双击运行启动脚本：</p>
+<pre><code>scripts\start.bat</code></pre>
+<p>macOS / Linux 用户执行：</p>
+<pre><code>chmod +x scripts/start.sh
+./scripts/start.sh</code></pre>
+<p>启动脚本会自动完成以下操作：</p>
+<div class="steps">
+<div class="step"><div class="sn">1</div><div class="sc"><h4>检查环境</h4><p>验证 Python 和 Node.js 版本是否满足要求</p></div></div>
+<div class="step"><div class="sn">2</div><div class="sc"><h4>安装依赖</h4><p>自动安装 Python 包和 npm 包（首次运行）</p></div></div>
+<div class="step"><div class="sn">3</div><div class="sc"><h4>初始化数据库</h4><p>创建数据库表结构和初始数据</p></div></div>
+<div class="step"><div class="sn">4</div><div class="sc"><h4>启动服务</h4><p>同时启动后端 API 服务和前端开发服务器</p></div></div>
+</div>
+<h2>2.3 首次访问</h2>
+<p>启动完成后，在浏览器中访问：</p>
+<pre><code>http://localhost:3000</code></pre>
+<div class="note n-ok"><span class="ni">&#9989;</span><div>首次登录时系统会自动创建 <strong>bootstrap admin 用户</strong>，请使用首次设置的账号密码登录。建议登录后立即修改默认密码并创建独立的运维账号。</div></div>
+<h2>2.4 目录结构</h2>
+<pre><code>SREv4/
+├── backend/          # Python FastAPI 后端
+│   ├── app/
+│   │   ├── api/      # API 路由
+│   │   ├── core/     # 核心引擎
+│   │   ├── models/   # 数据模型
+│   │   └── adapters/ # 平台适配器
+│   └── tests/
+├── frontend/         # React 前端
+│   ├── src/
+│   │   ├── pages/    # 页面组件
+│   │   ├── components/
+│   │   └── services/
+│   └── public/
+├── scripts/          # 启动脚本
+│   ├── start.bat     # Windows 启动
+│   └── start.sh      # Mac/Linux 启动
+└── docs/             # 文档</code></pre>
+
+<!-- ============ 3. 功能模块详解 ============ -->
+<h1 id="modules">3. 功能模块详解</h1>
+
+<!-- 3.1 仪表盘 -->
+<h2 id="dashboard">3.1 仪表盘 (Dashboard)</h2>
+<p>仪表盘是登录后的首页，以可视化卡片的形式呈现整个多云基础设施的运行全貌。</p>
+<div class="scr"><div style="font-size:32px;margin-bottom:8px">&#128202;</div><div class="scr-t">仪表盘预览</div><div class="scr-d">系统概览 · 快捷操作 · 最近操作 · 平台健康状态</div></div>
+<h3>系统概览</h3>
+<div class="ms">
+<div class="mst"><div class="msv">1,284</div><div class="msl">VM 总数</div></div>
+<div class="mst"><div class="msv">5</div><div class="msl">已接入平台</div></div>
+<div class="mst"><div class="msv">92<span style="font-size:18px;color:var(--tm)">%</span></div><div class="msl">健康评分</div></div>
+<div class="mst"><div class="msv" style="color:var(--dn)">17</div><div class="msl">活跃告警</div></div>
+</div>
+<h3>快捷操作</h3>
+<div class="fg">
+<div class="fc"><div class="fci" style="background:rgba(34,197,94,.1);color:#22c55e">&#9654;</div><h4>运行巡检</h4><p>一键对所有平台启动巡检流水线</p></div>
+<div class="fc"><div class="fci" style="background:rgba(108,92,231,.1);color:#6c5ce7">&#128230;</div><h4>新建迁移</h4><p>创建新的虚拟机迁移任务</p></div>
+<div class="fc"><div class="fci" style="background:rgba(59,130,246,.1);color:#3b82f6">&#128591;</div><h4>执行操作</h4><p>从原子操作目录中选择并执行运维操作</p></div>
+<div class="fc"><div class="fci" style="background:rgba(245,158,11,.1);color:#f59e0b">&#128276;</div><h4>查看告警</h4><p>查看当前未解决的告警，按优先级排序</p></div>
+</div>
+<h3>最近操作记录</h3>
+<p>显示最近 10 条运维操作记录，包括操作名称、目标平台、执行时间、执行状态和操作人员。</p>
+<h3>平台健康状态</h3>
+<p>以指示灯形式展示各平台的连接状态：<span class="sdot sd-g"></span>正常、<span class="sdot sd-y"></span>降级、<span class="sdot sd-r"></span>断开、<span class="sdot sd-gr"></span>未注册。</p>
+
+<!-- 3.2 平台管理 -->
+<h2 id="platforms">3.2 平台管理 (Platforms)</h2>
+<p>平台管理是 SREv4 的基础模块，所有操作都需要先注册对应的虚拟化平台。</p>
+<h3>注册新平台</h3>
+<p>注册流程为向导式三步操作：</p>
+<div class="steps">
+<div class="step"><div class="sn">1</div><div class="sc"><h4>选择平台类型</h4><p>从五种支持的平台类型中选择要注册的一种：VMware vSphere、华为 FusionCompute、CNware、OpenStack 或 KVM</p></div></div>
+<div class="step"><div class="sn">2</div><div class="sc"><h4>填写连接信息</h4><p>根据平台类型填写对应的连接参数（主机地址、端口、认证信息等）</p></div></div>
+<div class="step"><div class="sn">3</div><div class="sc"><h4>测试并保存</h4><p>系统自动测试连接，成功后保存平台信息</p></div></div>
+</div>
+<h3>支持平台参数对照</h3>
+<div class="tw"><table>
+<thead><tr><th>平台类型</th><th>默认端口</th><th>认证方式</th><th>特殊说明</th></tr></thead>
+<tbody>
+<tr><td><strong>VMware vSphere</strong></td><td>443</td><td>用户名/密码</td><td>需 vCenter Server 地址</td></tr>
+<tr><td><strong>华为 FusionCompute</strong></td><td>443</td><td>用户名/密码</td><td>支持 CNA 节点直连</td></tr>
+<tr><td><strong>CNware</strong></td><td>443</td><td>用户名/密码</td><td>国产平台，兼容 virtio</td></tr>
+<tr><td><strong>OpenStack</strong></td><td>5000/35357</td><td>用户名/密码/项目</td><td>需 keystone 认证地址</td></tr>
+<tr><td><strong>KVM</strong></td><td>22</td><td>SSH 密钥/密码</td><td>需 libvirt 已安装并运行</td></tr>
+</tbody>
+</table></div>
+<h3>平台列表操作</h3>
+<ul>
+<li><strong>查看</strong>：以卡片或列表视图展示所有已注册平台</li>
+<li><strong>编辑</strong>：修改平台连接参数</li>
+<li><strong>删除</strong>：移除平台（不影响本地已同步的资产数据）</li>
+<li><strong>测试连接</strong>：手动触发连接测试，验证平台可达性</li>
+<li><strong>同步设备</strong>：将平台的 VM/Host/Datastore 全量同步到本地资产库</li>
+</ul>
+<div class="note n-wn"><span class="ni">&#9888;</span><div>删除平台请先确认无正在执行的任务关联该平台。建议先取消所有进行中的巡检、迁移和操作任务后再删除。</div></div>
+
+<!-- 3.3 资源管理 -->
+<h2 id="resources">3.3 资源管理 (Resources)</h2>
+<p>资源管理模块提供跨平台的统一资产视图，将所有已接入平台的虚拟机、宿主机和存储设备汇总展示。</p>
+<h3>功能特点</h3>
+<div class="fg">
+<div class="fc"><div class="fci" style="background:rgba(59,130,246,.1);color:#3b82f6">&#128678;</div><h4>跨平台资源列表</h4><p>VM、Host、Datastore 三类资源的统一视图</p></div>
+<div class="fc"><div class="fci" style="background:rgba(108,92,231,.1);color:#6c5ce7">&#128269;</div><h4>多维筛选</h4><p>按平台、资源类型、运行状态组合筛选</p></div>
+<div class="fc"><div class="fci" style="background:rgba(34,197,94,.1);color:#22c55e">&#128269;</div><h4>名称搜索</h4><p>支持模糊匹配，快速定位目标资源</p></div>
+<div class="fc"><div class="fci" style="background:rgba(245,158,11,.1);color:#f59e0b">&#128200;</div><h4>分页浏览</h4><p>每页 20/50/100 条，支持页码跳转</p></div>
+</div>
+<h3>资源字段说明</h3>
+<div class="tw"><table>
+<thead><tr><th>资源类型</th><th>关键字段</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>VM</strong></td><td>名称、状态、CPU、内存、磁盘、IP、所属Host</td><td>状态：运行中/已停止/已暂停/未知</td></tr>
+<tr><td><strong>Host</strong></td><td>名称、状态、CPU核数、内存总量、VM数量、平台</td><td>状态：正常/维护中/已离线</td></tr>
+<tr><td><strong>Datastore</strong></td><td>名称、类型、总容量、已用容量、使用率、平台</td><td>类型：VMFS/NFS/vSSD/Ceph等</td></tr>
+</tbody>
+</table></div>
+
+<!-- 3.4 巡检中心 -->
+<h2 id="inspection">3.4 巡检中心 (Inspection)</h2>
+<p>巡检是 SREv4 的核心能力之一，通过标准化的 6 步流水线自动发现各类风险隐患。</p>
+<h3>6步巡检流水线</h3>
+<div class="pipe">
+<div class="ps-step done">&#10003; 预检</div><div class="ps-ar">&#9654;</div>
+<div class="ps-step done">&#10003; 快照</div><div class="ps-ar">&#9654;</div>
+<div class="ps-step act">&#9679; 采集</div><div class="ps-ar">&#9654;</div>
+<div class="ps-step">分析</div><div class="ps-ar">&#9654;</div>
+<div class="ps-step">评估</div><div class="ps-ar">&#9654;</div>
+<div class="ps-step">修复</div>
+</div>
+<div class="tw"><table>
+<thead><tr><th>步骤</th><th>说明</th><th>预估耗时</th></tr></thead>
+<tbody>
+<tr><td><strong>预检</strong></td><td>检查平台连接状态、API 可用性和权限验证</td><td>5-10 秒</td></tr>
+<tr><td><strong>快照</strong></td><td>对目标 VM 创建快照（用于后续回滚）</td><td>10-30 秒</td></tr>
+<tr><td><strong>采集</strong></td><td>采集 CPU/内存/磁盘/网络/日志等运行数据</td><td>30-60 秒</td></tr>
+<tr><td><strong>分析</strong></td><td>将采集数据与规则库比对，识别异常模式</td><td>10-20 秒</td></tr>
+<tr><td><strong>评估</strong></td><td>按风险等级（CRITICAL/HIGH/MEDIUM/LOW）分类输出</td><td>5 秒</td></tr>
+<tr><td><strong>修复</strong></td><td>对支持自动修复的项目执行修复并验证</td><td>视情况而定</td></tr>
+</tbody>
+</table></div>
+<h3>巡检结果</h3>
+<p>巡检完成后自动生成报告，结果按严重程度分类展示：</p>
+<ul>
+<li><span class="badge badge-dn">CRITICAL</span> 严重风险，需立即处理（如磁盘使用率超过95%）</li>
+<li><span class="badge badge-wn">HIGH</span> 高风险，需尽快处理（如快照数量过多）</li>
+<li><span class="badge badge-inf">MEDIUM</span> 中等风险，建议处理（如CPU利用率持续偏高）</li>
+<li><span class="badge badge-ok">LOW</span> 低风险，观察即可（如未使用的端口组）</li>
+</ul>
+<h3>风险工单管理</h3>
+<p>巡检发现的 CRITICAL 和 HIGH 项可一键生成运维工单，指派给指定人员处理，并跟踪工单状态直至关闭。</p>
+
+<!-- 3.5 告警中心 -->
+<h2 id="alerts">3.5 告警中心 (Alerts)</h2>
+<p>统一收集来自各平台的告警信息，提供标准化的告警全生命周期管理。</p>
+<h3>告警分级</h3>
+<div class="tw"><table>
+<thead><tr><th>级别</th><th>名称</th><th>响应时间</th><th>示例</th></tr></thead>
+<tbody>
+<tr><td><span class="badge badge-dn">P0</span></td><td>灾难</td><td>15 分钟</td><td>平台完全不可用、数据丢失</td></tr>
+<tr><td><span class="badge badge-wn">P1</span></td><td>严重</td><td>30 分钟</td><td>核心服务中断、存储离线</td></tr>
+<tr><td><span class="badge badge-inf">P2</span></td><td>一般</td><td>2 小时</td><td>性能降级、单点故障风险</td></tr>
+<tr><td><span class="badge badge-ok">P3</span></td><td>警告</td><td>24 小时</td><td>容量预警、配置异常</td></tr>
+<tr><td><span class="badge badge-success" style="background:rgba(108,92,231,.1);color:#6c5ce7">P4</span></td><td>信息</td><td>记录即可</td><td>操作通知、状态变更</td></tr>
+</tbody>
+</table></div>
+<h3>告警操作流程</h3>
+<div class="steps">
+<div class="step"><div class="sn">1</div><div class="sc"><h4>查看告警</h4><p>告警列表按时间倒序展示，支持按级别、平台、时间范围筛选</p></div></div>
+<div class="step"><div class="sn">2</div><div class="sc"><h4>确认告警</h4><p>点击"确认"表示已认领该告警，避免多人重复处理</p></div></div>
+<div class="step"><div class="sn">3</div><div class="sc"><h4>解决告警</h4><p>填写解决方案描述后标记为"已解决"，记录处理过程</p></div></div>
+<div class="step"><div class="sn">4</div><div class="sc"><h4>创建工单</h4><p>对于复杂告警，可一键转换为运维工单进行跟踪</p></div></div>
+</div>
+
+<!-- 3.6 运维操作 -->
+<h2 id="operations">3.6 运维操作 (Operations)</h2>
+<p>原子操作目录提供 90 个预注册的运维操作，覆盖 10 大分类，是日常运维的核心工具。</p>
+<h3>操作分类</h3>
+<div class="fg">
+<div class="fc"><div class="fci" style="background:rgba(59,130,246,.1);color:#3b82f6">&#9881;</div><h4>计算 (compute)</h4><p>VM 开机/关机/重启/迁移/快照管理</p></div>
+<div class="fc"><div class="fci" style="background:rgba(34,197,94,.1);color:#22c55e">&#128451;</div><h4>存储 (storage)</h4><p>磁盘扩容/创建/挂载/卸载/清理</p></div>
+<div class="fc"><div class="fci" style="background:rgba(108,92,231,.1);color:#6c5ce7">&#127760;</div><h4>网络 (network)</h4><p>端口组配置/VLAN/网络连通性测试</p></div>
+<div class="fc"><div class="fci" style="background:rgba(239,68,68,.1);color:#ef4444">&#128274;</div><h4>安全 (security)</h4><p>防火墙规则/安全组/权限审计</p></div>
+<div class="fc"><div class="fci" style="background:rgba(245,158,11,.1);color:#f59e0b">&#128202;</div><h4>监控 (monitoring)</h4><p>性能指标查询/日志采集/告警规则</p></div>
+<div class="fc"><div class="fci" style="background:rgba(59,130,246,.1);color:#3b82f6">&#128229;</div><h4>基础设施 (infra)</h4><p>Host维护模式/网络配置/补丁管理</p></div>
+<div class="fc"><div class="fci" style="background:rgba(34,197,94,.1);color:#22c55e">&#128451;</div><h4>数据库 (database)</h4><p>SQL执行/备份/慢查询分析</p></div>
+<div class="fc"><div class="fci" style="background:rgba(108,92,231,.1);color:#6c5ce7">&#128421;</div><h4>操作系统 (os)</h4><p>服务管理/进程管理/文件系统操作</p></div>
+<div class="fc"><div class="fci" style="background:rgba(239,68,68,.1);color:#ef4444">&#128295;</div><h4>维护 (maintenance)</h4><p>日志清理/临时文件清理/健康检查</p></div>
+<div class="fc"><div class="fci" style="background:rgba(245,158,11,.1);color:#f59e0b">&#128190;</div><h4>备份 (backup)</h4><p>快照备份/增量备份/恢复验证</p></div>
+</div>
+<h3>操作执行模式</h3>
+<div class="tw"><table>
+<thead><tr><th>模式</th><th>说明</th><th>适用场景</th></tr></thead>
+<tbody>
+<tr><td><strong>单操作执行</strong></td><td>选择操作 → 填写参数 → 执行 → 查看结果</td><td>日常单点运维</td></tr>
+<tr><td><strong>批量执行（串行）</strong></td><td>多个操作按顺序依次执行，前一步成功后才执行下一步</td><td>有依赖关系的操作流程</td></tr>
+<tr><td><strong>批量执行（并行）</strong></td><td>多个操作同时发起，互不影响</td><td>无依赖的独立操作</td></tr>
+</tbody>
+</table></div>
+<div class="note n-dn"><span class="ni">&#9888;</span><div>批量执行模式下，建议启用"失败停止"选项——任一步骤失败则后续操作自动终止，避免级联故障。对生产环境的操作务必在执行前确认影响范围。</div></div>
+
+<!-- 3.7 迁移中心 -->
+<h2 id="migration">3.7 迁移中心 (Migration) <span class="badge badge-wn" style="font-size:12px">设计中</span></h2>
+<p>迁移中心提供虚拟机在不同平台间的迁移能力，支持同平台迁移和跨平台迁移两大类场景。</p>
+<h3>同平台迁移</h3>
+<div class="tw"><table>
+<thead><tr><th>迁移类型</th><th>技术方案</th><th>停机时间</th></tr></thead>
+<tbody>
+<tr><td><strong>vMotion</strong></td><td>利用 VMware vMotion 热迁移</td><td>零停机</td></tr>
+<tr><td><strong>KVM Live Migration</strong></td><td>利用 libvirt 在线迁移</td><td>毫秒级</td></tr>
+<tr><td><strong>FusionCompute DRM</strong></td><td>利用 FusionCompute 动态资源迁移</td><td>秒级</td></tr>
+</tbody>
+</table></div>
+<h3>跨平台迁移</h3>
+<div class="tw"><table>
+<thead><tr><th>迁移场景</th><th>技术方案</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><strong>vSphere → KVM</strong></td><td>virt-v2v + qemu-img</td><td>自动转换 VMDK → QCOW2</td></tr>
+<tr><td><strong>FusionCompute → 任意</strong></td><td>OVF 导出 + qemu-img 转换</td><td>通过 OVF 中间格式</td></tr>
+<tr><td><strong>任意 → vSphere</strong></td><td>OVF 导入</td><td>标准 OVF 包导入</td></tr>
+</tbody>
+</table></div>
+<h3>OVF/OVA 导入导出</h3>
+<ul>
+<li><strong>导出</strong>：将虚拟机导出为标准 OVF/OVA 包，用于归档或迁移</li>
+<li><strong>导入</strong>：从 OVF/OVA 包导入虚拟机到目标平台</li>
+</ul>
+<h3>增量同步</h3>
+<p>对于大磁盘虚拟机的跨平台迁移，支持增量同步模式：首次全量同步后，后续仅同步变化的数据块，大幅缩短迁移时间窗口。</p>
+<div class="note n-inf"><span class="ni">&#128161;</span><div>迁移中心目前处于设计阶段，具体功能模块和上线时间请关注项目路线图更新。如需迁移支持，可使用运维操作中的 V2V 转换操作作为替代方案。</div></div>
+
+<!-- ============ 4. 操作指南 ============ -->
+<h1 id="guide">4. 操作指南</h1>
+
+<h2>4.1 注册 vSphere 平台（详细步骤）</h2>
+<p>以下以注册 VMware vSphere 平台为例，演示完整的平台注册流程：</p>
+<div class="steps">
+<div class="step"><div class="sn">1</div><div class="sc"><h4>进入平台管理</h4><p>点击左侧导航栏「平台管理」，进入平台列表页面</p></div></div>
+<div class="step"><div class="sn">2</div><div class="sc"><h4>点击注册平台</h4><p>点击页面右上角「注册平台」按钮，弹出注册向导</p></div></div>
+<div class="step"><div class="sn">3</div><div class="sc"><h4>选择平台类型</h4><p>在平台类型列表中选择「VMware vSphere」</p></div></div>
+<div class="step"><div class="sn">4</div><div class="sc"><h4>填写连接信息</h4><p>填写以下必填参数：<ul style="margin:8px 0 0 16px">
+<li><strong>平台名称</strong>：自定义名称，如「生产 vCenter」</li>
+<li><strong>vCenter 主机地址</strong>：vCenter Server 的 IP 或域名</li>
+<li><strong>端口</strong>：默认 443（HTTPS）</li>
+<li><strong>用户名</strong>：vCenter 管理员账号（如 administrator@vsphere.local）</li>
+<li><strong>密码</strong>：对应用户的密码</li>
+</ul></p></div></div>
+<div class="step"><div class="sn">5</div><div class="sc"><h4>测试连接</h4><p>点击「测试连接」按钮，系统自动验证 vCenter 的可达性和认证信息</p></div></div>
+<div class="step"><div class="sn">6</div><div class="sc"><h4>完成注册</h4><p>测试通过后点击「完成注册」，平台信息保存并显示在平台列表中</p></div></div>
+</div>
+<div class="scr"><div style="font-size:32px;margin-bottom:8px">&#128229;</div><div class="scr-t">平台注册向导</div><div class="scr-d">选择类型 → 填写连接信息 → 测试连接 → 完成注册</div></div>
+<div class="note n-ok"><span class="ni">&#9989;</span><div>注册成功后建议立即点击「同步设备」按钮，将 vCenter 中的所有 VM、Host 和 Datastore 同步到本地资产库。</div></div>
+
+<h2>4.2 运行巡检（详细步骤）</h2>
+<div class="steps">
+<div class="step"><div class="sn">1</div><div class="sc"><h4>进入巡检中心</h4><p>点击左侧导航栏「巡检中心」，进入巡检管理页面</p></div></div>
+<div class="step"><div class="sn">2</div><div class="sc"><h4>点击运行巡检</h4><p>点击「运行巡检」按钮，弹出巡检配置对话框</p></div></div>
+<div class="step"><div class="sn">3</div><div class="sc"><h4>选择目标平台</h4><p>勾选要巡检的平台（可多选），或选择「全部平台」</p></div></div>
+<div class="step"><div class="sn">4</div><div class="sc"><h4>选择检查项</h4><p>选择要执行的检查项类别：性能/容量/安全/配置/可用性（默认全选）</p></div></div>
+<div class="step"><div class="sn">5</div><div class="sc"><h4>开始巡检</h4><p>点击「开始」按钮，系统启动 6 步巡检流水线</p></div></div>
+<div class="step"><div class="sn">6</div><div class="sc"><h4>等待完成</h4><p>页面实时显示当前步骤和进度，通常 2-5 分钟完成</p></div></div>
+<div class="step"><div class="sn">7</div><div class="sc"><h4>查看结果报告</h4><p>巡检完成后自动跳转到结果页面，按风险等级分类展示发现的问题</p></div></div>
+</div>
+
+<h2>4.3 执行运维操作（详细步骤）</h2>
+<div class="steps">
+<div class="step"><div class="sn">1</div><div class="sc"><h4>进入运维操作</h4><p>点击左侧导航栏「运维操作」，进入操作目录页面</p></div></div>
+<div class="step"><div class="sn">2</div><div class="sc"><h4>选择操作</h4><p>两种方式找到目标操作：<ul style="margin:8px 0 0 16px">
+<li>按分类浏览：点击左侧分类目录（compute/storage/network/...）</li>
+<li>直接搜索：在顶部搜索框输入操作名称关键词</li>
+</ul></p></div></div>
+<div class="step"><div class="sn">3</div><div class="sc"><h4>查看操作详情</h4><p>点击操作卡片，查看操作说明、参数列表和风险提示</p></div></div>
+<div class="step"><div class="sn">4</div><div class="sc"><h4>填写操作参数</h4><p>在参数表单中填写必填项：目标VM/Host、操作参数（如磁盘大小、IP地址等）</p></div></div>
+<div class="step"><div class="sn">5</div><div class="sc"><h4>确认并执行</h4><p>确认参数无误后点击「执行」按钮，系统开始执行操作</p></div></div>
+<div class="step"><div class="sn">6</div><div class="sc"><h4>查看执行结果</h4><p>执行完成后显示结果详情：成功/失败状态、输出日志、耗时等信息</p></div></div>
+</div>
+<div class="note n-wn"><span class="ni">&#9888;</span><div>执行涉及变更的操作（如磁盘扩容、网络配置修改）前，请确保已创建快照或备份。对于生产环境操作，建议先在测试环境验证。</div></div>
+
+<!-- ============ 5. 常见问题 ============ -->
+<h1 id="faq">5. 常见问题 (FAQ)</h1>
+<div class="faq">
+  <div class="faq-q">连接平台失败怎么办？</div>
+  <div class="faq-a">请按以下步骤排查：
+<ol style="margin:8px 0 0 16px">
+<li>确认平台地址和端口正确，使用 <code>ping</code> 和 <code>telnet</code> 测试网络连通性</li>
+<li>确认账号密码正确且有足够权限（只读权限即可完成基础巡检）</li>
+<li>确认平台 SSL 证书有效，过期证书会导致 TLS 握手失败</li>
+<li>检查平台防火墙是否放行了 SREv4 服务器的 IP</li>
+<li>查看系统日志 <code>backend/logs/sre.log</code> 获取详细错误信息</li>
+</ol>
+如果仍无法解决，请联系平台管理员确认 API 访问限制。</div>
+</div>
+<div class="faq">
+  <div class="faq-q">巡检报告中的 CRITICAL 项如何处理？</div>
+  <div class="faq-a">CRITICAL 级别表示存在严重风险，需要立即处理：
+<ul style="margin:8px 0 0 16px">
+<li>点击 CRITICAL 项查看详细描述和影响范围</li>
+<li>对于支持自动修复的项目，点击「自动修复」按钮</li>
+<li>对于需要手动处理的项目，点击「创建工单」指派给相关人员</li>
+<li>处理后重新运行验证，确认风险已消除</li>
+<li>常见 CRITICAL：磁盘使用率 &gt; 95%、快照数 &gt; 3 个、SSL 证书即将过期</li>
+</ul></div>
+</div>
+<div class="faq">
+  <div class="faq-q">如何批量执行操作？</div>
+  <div class="faq-a">
+<ol style="margin:8px 0 0 16px">
+<li>进入「运维操作」页面</li>
+<li>点击顶部「批量执行」按钮进入批量模式</li>
+<li>从目录中选择要添加的操作（可跨分类选择）</li>
+<li>在右侧列表中调整执行顺序（拖拽排序）</li>
+<li>设置执行模式：串行（依次执行）或并行（同时执行）</li>
+<li>确认后点击「开始批量执行」</li>
+<li>页面实时显示每个操作的执行状态和结果</li>
+</ol>
+<strong>提示</strong>：批量操作建议启用"失败停止"选项，避免单项失败导致后续操作在异常状态下执行。</div>
+</div>
+<div class="faq">
+  <div class="faq-q">迁移失败如何回滚？</div>
+  <div class="faq-a">
+迁移操作设计时已考虑失败回滚机制：
+<ul style="margin:8px 0 0 16px">
+<li><strong>同平台迁移失败</strong>：vMotion/KVM Live Migration 原生支持失败回滚，源 VM 保持不变</li>
+<li><strong>跨平台迁移失败</strong>：迁移前自动创建源 VM 快照，失败后可手动回滚至快照</li>
+<li><strong>增量同步中断</strong>：已同步的数据保留在上一次一致状态，恢复后继续增量同步</li>
+<li><strong>回滚操作</strong>：在迁移任务详情页点击「回滚」按钮，按提示确认后自动恢复</li>
+</ul>
+</div>
+</div>
+<div class="faq">
+  <div class="faq-q">如何添加新的原子操作？</div>
+  <div class="faq-a">
+SREv4 支持通过注册新的原子操作来扩展运维能力：
+<ol style="margin:8px 0 0 16px">
+<li>在 <code>backend/app/operations/</code> 目录下创建新的操作类</li>
+<li>继承 <code>BaseOperation</code> 基类并执行 <code>execute</code> 方法</li>
+<li>使用 <code>@register_operation</code> 装饰器注册操作元数据</li>
+<li>重启后端服务，新操作自动出现在运维操作目录中</li>
+</ol>
+参考现有操作（如 <code>vm_start.py</code>）了解实现模板。</div>
+</div>
+<div class="faq">
+  <div class="faq-q">资产数据多久同步一次？</div>
+  <div class="faq-a">
+系统提供两种同步方式：
+<ul style="margin:8px 0 0 16px">
+<li><strong>自动同步</strong>：默认每 30 分钟自动同步一次，可在「平台设置」中修改间隔</li>
+<li><strong>手动同步</strong>：在平台列表点击「同步设备」按钮立即执行全量同步</li>
+</ul>
+同步过程为增量更新，仅传输变更数据，通常 10-30 秒内完成。</div>
+</div>
+
+<!-- ============ 6. 快捷键 ============ -->
+<h1 id="shortcuts">6. 快捷键</h1>
+<div class="tw"><table>
+<thead><tr><th>快捷键</th><th>功能</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><kbd>⌘</kbd><kbd>K</kbd> / <kbd>Ctrl</kbd><kbd>K</kbd></td><td>全局搜索</td><td>快速搜索操作、资源、平台等</td></tr>
+<tr><td><kbd>Ctrl</kbd><kbd>B</kbd></td><td>侧边栏折叠/展开</td><td>切换侧边栏显示状态</td></tr>
+<tr><td><kbd>Ctrl</kbd><kbd>/</kbd></td><td>显示快捷键帮助</td><td>弹出快捷键列表</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>关闭弹窗/取消操作</td><td>关闭当前打开的对话框</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>确认操作</td><td>在表单或对话框中确认</td></tr>
+<tr><td><kbd>←</kbd><kbd>→</kbd></td><td>页面导航</td><td>在历史页面间前进/后退</td></tr>
+</tbody>
+</table></div>
+<div class="note n-inf"><span class="ni">&#128161;</span><div>全局搜索支持模糊匹配，输入操作名称、VM名称、平台名称均可快速定位。按 <kbd>↑</kbd><kbd>↓</kbd> 选择搜索结果，<kbd>Enter</kbd> 直接跳转。</div></div>
+
+<!-- ============ Footer ============ -->
+<div class="footer">
+  <p>SREv4 多平台 SRE 运维管理系统 · 操作手册 v4.0.0</p>
+  <p style="margin-top:4px">最后更新：2026年7月7日 | &copy; SREv4 Project</p>
+</div>
+</div></div>
+<script>
+// Sidebar active state tracking
+var links = document.querySelectorAll('.sb-nav a');
+var sections = document.querySelectorAll('[id]');
+function updateActive() {
+  var scrollY = window.scrollY + 100;
+  var current = '';
+  sections.forEach(function(s) {
+    if (s.offsetTop <= scrollY) current = s.id;
+  });
+  links.forEach(function(a) {
+    a.classList.remove('act');
+    if (a.getAttribute('href') === '#' + current) a.classList.add('act');
+  });
+}
+window.addEventListener('scroll', updateActive);
+updateActive();
+</script>
+</body></html>
