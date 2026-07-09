@@ -2,10 +2,9 @@
 REM ============================================================
 REM  SREv4 — Seed Initial Data (Windows)
 REM  ------------------------------------------------------------
-REM  Creates the bootstrap admin user, seeds RBAC permissions,
-REM  and optionally inserts a demo platform.
+REM  Creates the bootstrap admin user and seeds RBAC permissions.
 REM
-REM  Safe to run multiple times (idempotent).
+REM  Safe to run multiple times (idempotent — skips if already done).
 REM
 REM  Usage:  double-click or run from cmd
 REM ============================================================
@@ -51,56 +50,21 @@ if not exist "%BACKEND%\data" (
 cd /d "%BACKEND%"
 call "%VENV%\Scripts\activate.bat"
 
-REM ---- Run seed_admin module ----------------------------------------------
+REM ---- Run seed module (admin user + RBAC permissions) ---------------------
 echo.
-echo [1/3] Creating bootstrap admin user...
+echo Seeding admin user and RBAC permissions...
 if exist "app\seed\seed_admin.py" (
     python -m app.seed.seed_admin
     if ERRORLEVEL 1 (
-        echo   [WARN] seed_admin may have failed (user may already exist).
-    ) else (
-        echo   [OK] Bootstrap admin created.
+        echo   [WARN] Seed may have failed. Check output above.
     )
-) else if exist "scripts\seed.py" (
-    python scripts\seed.py --admin-only
-    echo   [OK] Admin seeding complete.
 ) else (
-    echo   [SKIP] No seed_admin module found at app/seed/seed_admin.py.
-    echo          Create app/seed/seed_admin.py to enable admin seeding.
+    echo   [ERROR] app\seed\seed_admin.py not found!
+    echo           Cannot seed data without this module.
+    pause
+    exit /b 1
 )
 
-REM ---- Run RBAC permission seeding ----------------------------------------
-echo.
-echo [2/3] Seeding RBAC permissions...
-if exist "app\seed\seed_rbac.py" (
-    python -m app.seed.seed_rbac
-    if ERRORLEVEL 1 (
-        echo   [WARN] RBAC seeding may have failed.
-    ) else (
-        echo   [OK] RBAC permissions seeded.
-    )
-) else if exist "scripts\seed_rbac.py" (
-    python scripts\seed_rbac.py
-    echo   [OK] RBAC seeding complete.
-) else (
-    echo   [SKIP] No RBAC seed module found.
-)
-
-REM ---- Optional demo platform ---------------------------------------------
-echo.
-echo [3/3] Create demo platform? (optional)
-choice /C YN /M "Insert demo platform"
-if ERRORLEVEL 2 goto skip_demo
-if ERRORLEVEL 1 (
-    if exist "app\seed\seed_demo.py" (
-        python -m app.seed.seed_demo
-        echo   [OK] Demo platform created.
-    ) else (
-        echo   [SKIP] No demo seed module found.
-    )
-)
-
-:skip_demo
 echo.
 echo ================================================
 echo   Seeding Complete
@@ -108,10 +72,10 @@ echo ================================================
 echo.
 echo   Default admin credentials:
 echo     Username: admin
-echo     Password: admin123   (change on first login!)
+echo     Password: Admin@123
 echo.
 echo   To re-run this script at any time:
-echo     scripts/seed.bat
+echo     scripts\seed.bat
 echo.
 pause
 endlocal

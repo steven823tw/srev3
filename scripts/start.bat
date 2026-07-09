@@ -133,7 +133,7 @@ echo   [OK] Backend dependencies installed.
 REM ==================== DATABASE MIGRATIONS ===================
 echo [6/8] Running database migrations...
 cd /d "%BACKEND%"
-if exist "alembic\alembic.ini" (
+if exist "alembic.ini" (
     call "%VENV%\Scripts\activate.bat"
     alembic upgrade head > "%LOGDIR%\migration.log" 2>&1
     if ERRORLEVEL 1 (
@@ -155,14 +155,11 @@ if exist "app\seed\seed_admin.py" (
     if ERRORLEVEL 1 (
         echo   [WARN] Seed step had issues. Check %LOGDIR%\seed.log
     ) else (
-        echo   [OK] Initial data seeded (admin user created).
+        echo   [OK] Initial data seeded (admin user + RBAC permissions).
     )
-) else if exist "scripts\seed.py" (
-    python scripts\seed.py > "%LOGDIR%\seed.log" 2>&1
-    echo   [OK] Seed script executed.
 ) else (
-    echo   [SKIP] No seed script found. Skipping data seeding.
-    echo          Run scripts/seed.bat manually to create admin user.
+    echo   [SKIP] app\seed\seed_admin.py not found. Skipping data seeding.
+    echo          Run scripts\seed.bat manually to create admin user.
 )
 
 REM ==================== START BACKEND ========================

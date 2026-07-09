@@ -128,7 +128,7 @@ ok "Backend dependencies installed."
 # ==================== DATABASE MIGRATIONS =====================================
 info "Running database migrations..."
 cd "$BACKEND"
-if [ -f "alembic/alembic.ini" ]; then
+if [ -f "alembic.ini" ]; then
     alembic upgrade head > "$LOGDIR/migration.log" 2>&1 || {
         warn "Migrations had issues. Check $LOGDIR/migration.log"
         cat "$LOGDIR/migration.log"
@@ -145,12 +145,9 @@ if [ -f "app/seed/seed_admin.py" ]; then
     python -m app.seed.seed_admin > "$LOGDIR/seed.log" 2>&1 || {
         warn "Seed step had issues. Check $LOGDIR/seed.log"
     }
-    ok "Initial data seeded (admin user created)."
-elif [ -f "scripts/seed.py" ]; then
-    python scripts/seed.py > "$LOGDIR/seed.log" 2>&1
-    ok "Seed script executed."
+    ok "Initial data seeded (admin user + RBAC permissions)."
 else
-    warn "No seed script found. Skipping. Run scripts/seed.sh manually."
+    warn "app/seed/seed_admin.py not found. Skipping."
 fi
 
 # ==================== START BACKEND ===========================================

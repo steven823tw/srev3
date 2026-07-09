@@ -76,7 +76,7 @@ echo [OK] Dependencies installed.
 
 REM ---- Database migrations ------------------------------------------------
 echo.
-if exist "alembic\alembic.ini" (
+if exist "alembic.ini" (
     echo Running migrations...
     call "%VENV%\Scripts\activate.bat"
     alembic upgrade head

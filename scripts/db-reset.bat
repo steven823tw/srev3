@@ -93,7 +93,7 @@ REM ---- Re-run migrations ---------------------------------------------------
 echo.
 echo Running database migrations...
 call "%VENV%\Scripts\activate.bat"
-if exist "alembic\alembic.ini" (
+if exist "alembic.ini" (
     alembic upgrade head > "%LOGDIR%\migration.log" 2>&1
     if ERRORLEVEL 1 (
         echo   [ERROR] Migrations failed. Check %LOGDIR%\migration.log
@@ -118,12 +118,13 @@ echo.
 echo Re-seeding initial data...
 if exist "app\seed\seed_admin.py" (
     python -m app.seed.seed_admin > "%LOGDIR%\seed.log" 2>&1
-    echo   [OK] Bootstrap admin user created.
-) else if exist "scripts\seed.py" (
-    python scripts\seed.py > "%LOGDIR%\seed.log" 2>&1
-    echo   [OK] Seed script executed.
+    if ERRORLEVEL 1 (
+        echo   [WARN] Seed had issues. Check %LOGDIR%\seed.log
+    ) else (
+        echo   [OK] Admin user and RBAC permissions seeded.
+    )
 ) else (
-    echo   [SKIP] No seed script found.
+    echo   [SKIP] app\seed\seed_admin.py not found.
 )
 
 echo.
@@ -133,9 +134,9 @@ echo ================================================
 echo.
 echo   Default admin credentials:
 echo     Username: admin
-echo     Password: admin123
+echo     Password: Admin@123
 echo.
-echo   Start the app with: scripts/start.bat
+echo   Start the app with: scripts\start.bat
 echo.
 pause
 endlocal

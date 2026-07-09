@@ -217,7 +217,7 @@ Write-Status "Backend dependencies installed." -Level "Ok"
 # ---- Database migrations ------------------------------------------------
 Write-Host ""
 Write-Status "Running database migrations..." -Level "Step"
-if (Test-Path "alembic\alembic.ini") {
+if (Test-Path "alembic.ini") {
     Activate-Venv
     alembic upgrade head *> (Join-Path $LogDir "migration.log")
     if ($LASTEXITCODE -ne 0) {
@@ -236,12 +236,9 @@ Write-Status "Seeding initial data..." -Level "Step"
 Activate-Venv
 if (Test-Path "app\seed\seed_admin.py") {
     python -m app.seed.seed_admin *> (Join-Path $LogDir "seed.log")
-    Write-Status "Bootstrap admin created." -Level "Ok"
-} elseif (Test-Path "scripts\seed.py") {
-    python scripts\seed.py *> (Join-Path $LogDir "seed.log")
-    Write-Status "Seed script executed." -Level "Ok"
+    Write-Status "Admin user + RBAC permissions seeded." -Level "Ok"
 } else {
-    Write-Status "No seed script found. Run scripts/seed.bat later." -Level "Warn"
+    Write-Status "app\seed\seed_admin.py not found. Run scripts\seed.bat later." -Level "Warn"
 }
 
 # ---- Start backend ------------------------------------------------------
