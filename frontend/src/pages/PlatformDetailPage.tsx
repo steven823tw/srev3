@@ -246,12 +246,45 @@ const vmColumns: Column<Asset>[] = [
   {
     key: 'cpu',
     title: 'CPU',
-    render: (r) => <span>{r.metadata_?.cpu_cores ?? r.cpu ?? '-'} 核</span>,
+    render: (r) => {
+      const cores = r.metadata_?.cpu_cores ?? r.cpu
+      const usage = r.metadata_?.cpu_usage_mhz
+      return (
+        <div>
+          <span className="text-sm">{cores ?? '-'} 核</span>
+          {usage != null && <p className="text-xs text-gray-500">{usage} MHz</p>}
+        </div>
+      )
+    },
   },
   {
     key: 'memory',
     title: '内存',
-    render: (r) => <span>{formatMB(r.metadata_?.memory_mb ?? r.memory)}</span>,
+    render: (r) => {
+      const total = r.metadata_?.memory_mb ?? r.memory
+      const used = r.metadata_?.mem_usage_mb
+      const pct = r.metadata_?.mem_usage_pct
+      return (
+        <div>
+          <span className="text-sm">{formatMB(total)}</span>
+          {used != null && <p className="text-xs text-gray-500">{used} MB ({pct ?? '-'}%)</p>}
+        </div>
+      )
+    },
+  },
+  {
+    key: 'disk_usage',
+    title: '磁盘使用',
+    render: (r) => {
+      const used = r.metadata_?.disk_used_gb
+      const count = r.metadata_?.disk_count
+      return (
+        <div>
+          {used != null ? <span className="text-sm">{used} GB</span> : <span className="text-sm">-</span>}
+          {count != null && <p className="text-xs text-gray-500">{count} 块磁盘</p>}
+        </div>
+      )
+    },
   },
   {
     key: 'ip',
@@ -264,19 +297,20 @@ const vmColumns: Column<Asset>[] = [
     render: (r) => <span className="text-xs text-gray-600">{(r.metadata_?.host as string) || r.host_name || '-'}</span>,
   },
   {
-    key: 'disk',
-    title: '磁盘',
-    render: (r) => <span>{r.metadata_?.disk_count ?? '-'} 块</span>,
+    key: 'uptime',
+    title: '运行时间',
+    render: (r) => {
+      const sec = r.metadata_?.uptime_seconds as number | undefined
+      if (!sec) return <span className="text-xs text-gray-400">-</span>
+      const days = Math.floor(sec / 86400)
+      const hours = Math.floor((sec % 86400) / 3600)
+      return <span className="text-xs text-gray-600">{days > 0 ? `${days}天` : ''}{hours}小时</span>
+    },
   },
   {
     key: 'datastore',
     title: '存储',
-    render: (r) => <span className="text-xs text-gray-600">{(r.metadata_?.datastore as string) || '-'}</span>,
-  },
-  {
-    key: 'mac',
-    title: 'MAC',
-    render: (r) => <span className="font-mono text-xs text-gray-500">{(r.metadata_?.mac_address as string) || '-'}</span>,
+    render: (r) => <span className="text-xs text-gray-600 truncate max-w-[120px] block">{(r.metadata_?.datastore as string) || '-'}</span>,
   },
 ]
 
@@ -303,21 +337,44 @@ const hostColumns: Column<Asset>[] = [
   },
   {
     key: 'cpu',
-    title: 'CPU 核数',
-    render: (r) => <span>{r.metadata_?.cpu_cores ?? '-'}</span>,
+    title: 'CPU',
+    render: (r) => {
+      const cores = r.metadata_?.cpu_cores
+      const usage = r.metadata_?.cpu_usage_mhz
+      return (
+        <div>
+          <span className="text-sm">{cores ?? '-'} 核</span>
+          {usage != null && <p className="text-xs text-gray-500">{usage} MHz</p>}
+        </div>
+      )
+    },
   },
   {
     key: 'memory',
     title: '内存',
-    render: (r) => <span>{formatMB(r.metadata_?.memory_mb)}</span>,
+    render: (r) => {
+      const total = r.metadata_?.memory_mb
+      const used = r.metadata_?.mem_usage_mb
+      const pct = r.metadata_?.mem_usage_pct
+      return (
+        <div>
+          <span className="text-sm">{formatMB(total)}</span>
+          {used != null && <p className="text-xs text-gray-500">{used} MB ({pct ?? '-'}%)</p>}
+        </div>
+      )
+    },
+  },
+  {
+    key: 'vm_count',
+    title: '虚拟机数',
+    render: (r) => <span className="font-medium">{r.metadata_?.vm_count ?? '-'}</span>,
   },
   {
     key: 'model',
     title: '型号',
     render: (r) => <span className="text-gray-600">{(r.metadata_?.model as string) || '-'}</span>,
   },
-  {
-    key: 'vm_count',
+]
     title: '虚拟机数',
     render: (r) => <span className="font-medium">{r.metadata_?.vm_count ?? '-'}</span>,
   },

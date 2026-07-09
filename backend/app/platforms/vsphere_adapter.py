@@ -57,8 +57,8 @@ class VSphereAdapter(PlatformAdapter):
             self._si = await loop.run_in_executor(None, _connect)
             logger.info("vsphere_connected", host=self._host, port=self._port)
         except Exception as e:
-            logger.warning("vsphere_connect_failed, using simulation", error=str(e))
-            self._si = SimulatedVCenter(self._host, self._port)
+            logger.error("vsphere_connect_failed", host=self._host, error=str(e))
+            raise ConnectionError(f"vCenter 连接失败 {self._host}:{self._port} — {e}")
 
         return self._si
 
@@ -123,6 +123,29 @@ class VSphereAdapter(PlatformAdapter):
                 ip = vm.guest.ipAddress or ""
             except Exception:
                 pass
+            # Real-time metrics from summary.quickStats
+            cpu_usage_mhz = None
+            mem_usage_mb = None
+            mem_usage_pct = None
+            disk_used_gb = None
+            uptime_sec = None
+            try:
+                qs = vm.summary.quickStats
+                if qs:
+                    cpu_usage_mhz = qs.overallCpuUsage
+                    mem_usage_mb = qs.guestMemoryUsage
+                    if vm.config and vm.config.hardware.memoryMB:
+                        mem_usage_pct = round(qs.guestMemoryUsage / vm.config.hardware.memoryMB * 100, 1)
+                    uptime_sec = qs.uptimeSeconds
+            except Exception:
+                pass
+            try:
+                storage = vm.summary.storage
+                if storage:
+                    disk_used_gb = round(storage.committed / (1024**3), 1)
+            except Exception:
+                pass
+
             devices.append({
                 "id": str(vm._moId),
                 "name": vm.name,
@@ -133,6 +156,11 @@ class VSphereAdapter(PlatformAdapter):
                 "metadata": {
                     "cpu_cores": vm.config.hardware.numCPU if vm.config else None,
                     "memory_mb": vm.config.hardware.memoryMB if vm.config else None,
+                    "cpu_usage_mhz": cpu_usage_mhz,
+                    "mem_usage_mb": mem_usage_mb,
+                    "mem_usage_pct": mem_usage_pct,
+                    "disk_used_gb": disk_used_gb,
+                    "uptime_seconds": uptime_sec,
                     "disk_count": sum(1 for d in vm.config.hardware.device if isinstance(d, vim.vm.device.VirtualDisk)) if vm.config else 0,
                     "nic_count": sum(1 for d in vm.config.hardware.device if isinstance(d, vim.vm.device.VirtualEthernetCard)) if vm.config else 0,
                     "mac_address": mac,
@@ -148,6 +176,20 @@ class VSphereAdapter(PlatformAdapter):
             si.content.rootFolder, [vim.HostSystem], True
         )
         for host in container2.view:
+            # Real-time host metrics
+            cpu_usage_mhz = None
+            mem_usage_mb = None
+            mem_usage_pct = None
+            try:
+                qs = host.summary.quickStats
+                if qs:
+                    cpu_usage_mhz = qs.overallCpuUsage
+                    mem_usage_mb = qs.overallMemoryUsage
+                    if host.hardware and host.hardware.memorySize:
+                        mem_usage_pct = round(qs.overallMemoryUsage / (host.hardware.memorySize // (1024 * 1024)) * 100, 1)
+            except Exception:
+                pass
+
             devices.append({
                 "id": str(host._moId),
                 "name": host.name,
@@ -158,6 +200,9 @@ class VSphereAdapter(PlatformAdapter):
                 "metadata": {
                     "cpu_cores": host.hardware.cpuInfo.numCpuCores if host.hardware else None,
                     "memory_mb": host.hardware.memorySize // (1024 * 1024) if host.hardware else None,
+                    "cpu_usage_mhz": cpu_usage_mhz,
+                    "mem_usage_mb": mem_usage_mb,
+                    "mem_usage_pct": mem_usage_pct,
                     "model": host.hardware.systemInfo.model if host.hardware else "",
                     "vendor": host.hardware.systemInfo.vendor if host.hardware else "",
                     "esxi_version": host.config.product.fullName if host.config and host.config.product else "",
