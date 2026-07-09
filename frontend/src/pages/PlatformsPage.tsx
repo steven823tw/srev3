@@ -414,24 +414,6 @@ function RegisterModal({
   )
 }
 
-// ─── Pending Approval / Audit Log (placeholders) ──────────────
-
-function PendingApprovalTab() {
-  return (
-    <div className="flex h-40 items-center justify-center text-sm text-gray-400">
-      暂无待审批平台
-    </div>
-  )
-}
-
-function AuditLogTab() {
-  return (
-    <div className="flex h-40 items-center justify-center text-sm text-gray-400">
-      审计日志功能即将上线
-    </div>
-  )
-}
-
 // ─── Main Page ────────────────────────────────────────────────
 
 export default function PlatformsPage() {
@@ -490,8 +472,6 @@ export default function PlatformsPage() {
       <Tabs
         tabs={[
           { key: 'list', label: '平台列表' },
-          { key: 'pending', label: '待审批' },
-          { key: 'audit', label: '审计日志' },
         ]}
         activeKey={subTab}
         onChange={setSubTab}
@@ -529,9 +509,6 @@ export default function PlatformsPage() {
           )}
         </>
       )}
-
-      {subTab === 'pending' && <PendingApprovalTab />}
-      {subTab === 'audit' && <AuditLogTab />}
 
       {/* 注册弹窗 */}
       <RegisterModal open={showRegister} onClose={() => setShowRegister(false)} />
