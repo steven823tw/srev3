@@ -265,12 +265,24 @@ class PlatformService:
                 )
                 existing = (await self._session.execute(stmt)).scalar_one_or_none()
 
+                # Map status string to AssetStatus
+                raw_status = device.get("status", "").lower()
+                status_map = {
+                    "running": AssetStatus.RUNNING,
+                    "powered_on": AssetStatus.RUNNING,
+                    "normal": AssetStatus.RUNNING,
+                    "stopped": AssetStatus.STOPPED,
+                    "powered_off": AssetStatus.STOPPED,
+                    "error": AssetStatus.ERROR,
+                }
+                asset_status = status_map.get(raw_status, AssetStatus.RUNNING)
+
                 if existing is None:
                     asset = Asset(
                         name=device_name,
                         asset_type=asset_type_enum,
                         platform=platform_enum,
-                        status=AssetStatus.RUNNING,
+                        status=asset_status,
                         ip_address=device.get("ip_address", ""),
                         hostname=device.get("hostname", ""),
                         tags={
@@ -278,13 +290,14 @@ class PlatformService:
                             "source": "srev4_adapter",
                             "device_id": device.get("id", ""),
                         },
+                        metadata_=device.get("metadata", {}),
                     )
                     self._session.add(asset)
                 else:
-                    # 更新已有资产
-                    existing.status = AssetStatus.RUNNING
+                    existing.status = asset_status
                     existing.ip_address = device.get("ip_address", existing.ip_address)
                     existing.hostname = device.get("hostname", existing.hostname)
+                    existing.metadata_ = device.get("metadata", existing.metadata_ or {})
                     existing.updated_at = datetime.now(timezone.utc)
             except Exception as exc:
                 err_msg = f"资产导入失败 ({device.get('name', '?')}): {exc}"

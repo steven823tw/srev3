@@ -164,12 +164,19 @@ class FusionComputeAdapter(PlatformAdapter):
             try:
                 vms_data = await self._request("GET", f"/service/sites/{site_id}/vms")
                 for vm in vms_data.get("vms", []):
+                    cfg = vm.get("vmConfig", {})
                     ip = ""
-                    nics = vm.get("vmConfig", {}).get("nics", [])
+                    mac = ""
+                    nics = cfg.get("nics", [])
                     if nics:
                         ip = nics[0].get("ip", "")
+                        mac = nics[0].get("mac", "")
                         if not ip or ip == "0.0.0.0":
                             ip = nics[0].get("ipList", "")
+                    cpu_cores = cfg.get("vcpu", {}).get("quantity", None)
+                    memory_mb = cfg.get("memory", {}).get("quantity", None)
+                    disks = cfg.get("disks", [])
+                    disk_total_gb = sum(d.get("quantityGB", 0) for d in disks) if disks else None
                     devices.append({
                         "id": vm.get("urn", ""),
                         "name": vm.get("name", ""),
@@ -177,6 +184,16 @@ class FusionComputeAdapter(PlatformAdapter):
                         "ip_address": ip,
                         "hostname": vm.get("name", ""),
                         "status": vm.get("status", ""),
+                        "metadata": {
+                            "cpu_cores": cpu_cores,
+                            "memory_mb": memory_mb,
+                            "disk_total_gb": disk_total_gb,
+                            "disk_count": len(disks),
+                            "nic_count": len(nics),
+                            "mac_address": mac,
+                            "os_type": cfg.get("osType", ""),
+                            "vm_id": vm.get("vmId", ""),
+                        },
                     })
             except Exception as e:
                 logger.warning("fc_vm_sync_failed", site_id=site_id, error=str(e))
@@ -215,6 +232,8 @@ class FusionComputeAdapter(PlatformAdapter):
             try:
                 ds_data = await self._request("GET", f"/service/sites/{site_id}/datastores/ex")
                 for ds in ds_data.get("datastores", []):
+                    cap_gb = ds.get("capacityGB", 0)
+                    used_gb = ds.get("usedSizeGB", 0)
                     devices.append({
                         "id": ds.get("urn", ""),
                         "name": ds.get("name", ""),
@@ -222,6 +241,11 @@ class FusionComputeAdapter(PlatformAdapter):
                         "ip_address": "",
                         "hostname": ds.get("name", ""),
                         "status": ds.get("status", ""),
+                        "metadata": {
+                            "capacity_gb": cap_gb,
+                            "used_gb": used_gb,
+                            "usage_percent": round(used_gb / cap_gb * 100, 1) if cap_gb > 0 else 0,
+                        },
                     })
             except Exception as e:
                 logger.warning("fc_datastore_sync_failed", site_id=site_id, error=str(e))

@@ -40,9 +40,27 @@ export interface SyncResult {
 
 // ─── API Calls ────────────────────────────────────────────────
 
-/** 获取平台列表 */
+/** 获取平台列表（合并 inventory summary 的 vm_count/host_count） */
 export async function getPlatforms(): Promise<PlatformListResponse> {
-  return httpClient.get<PlatformListResponse>("/platforms");
+  const [list, inventory] = await Promise.all([
+    httpClient.get<PlatformListResponse>("/platforms"),
+    httpClient.get<any>("/platforms/inventory/summary").catch(() => null),
+  ]);
+
+  const inventoryMap = new Map<number, { vm_count: number; host_count: number }>();
+  if (inventory?.platforms) {
+    for (const p of inventory.platforms) {
+      inventoryMap.set(p.id, { vm_count: p.vm_count ?? 0, host_count: p.host_count ?? 0 });
+    }
+  }
+
+  const items = (list.items ?? []).map((p) => ({
+    ...p,
+    vm_count: inventoryMap.get(p.id)?.vm_count ?? 0,
+    host_count: inventoryMap.get(p.id)?.host_count ?? 0,
+  }));
+
+  return { items, total: list.total ?? items.length };
 }
 
 /** 获取单个平台详情 */
@@ -84,7 +102,13 @@ export async function deletePlatform(
 export async function testPlatformConnection(
   id: number
 ): Promise<{ success: boolean; version?: string; latency_ms: number; message?: string }> {
-  return httpClient.post(`/platforms/${id}/test`);
+  const raw: any = await httpClient.post(`/platforms/${id}/test`);
+  return {
+    success: raw?.success ?? false,
+    version: raw?.version,
+    latency_ms: raw?.latency_ms ?? 0,
+    message: typeof raw?.error === 'string' ? raw.error : raw?.error?.message ?? raw?.message,
+  };
 }
 
 /** 同步单个平台 */

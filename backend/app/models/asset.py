@@ -17,6 +17,8 @@ class AssetType(str, PyEnum):
     """Type of infrastructure asset."""
     VM = "vm"
     HOST = "host"
+    CLUSTER = "cluster"
+    DATASTORE = "datastore"
     STORAGE = "storage"
     NETWORK = "network"
     DATABASE = "database"
@@ -35,6 +37,7 @@ class AssetStatus(str, PyEnum):
 class Platform(str, PyEnum):
     """Infrastructure platform."""
     VSPHERE = "vSphere"
+    FUSIONCOMPUTE = "FusionCompute"
     OPENSTACK = "OpenStack"
     K8S = "Kubernetes"
     PHYSICAL = "Physical"
