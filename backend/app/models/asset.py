@@ -52,10 +52,12 @@ class Asset(Base, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     asset_type: Mapped[AssetType] = mapped_column(
-        Enum(AssetType, native_enum=False, length=50), nullable=False, index=True
+        Enum(AssetType, native_enum=False, length=50, values_callable=lambda x: [e.value for e in x]),
+        nullable=False, index=True,
     )
     platform: Mapped[Platform] = mapped_column(
-        Enum(Platform, native_enum=False, length=50), nullable=False, index=True
+        Enum(Platform, native_enum=False, length=50, values_callable=lambda x: [e.value for e in x]),
+        nullable=False, index=True,
     )
     status: Mapped[AssetStatus] = mapped_column(
         Enum(AssetStatus, native_enum=False, length=50),

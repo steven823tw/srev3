@@ -40,6 +40,7 @@ class ResourceItem(BaseModel):
     location: str | None = None
     environment: str | None = None
     tags: dict[str, Any] | None = None
+    metadata_: dict[str, Any] | None = Field(None, alias="metadata_")
     created_at: str | None = None
     updated_at: str | None = None
 
@@ -197,6 +198,7 @@ def _to_resource_item(asset: Asset) -> ResourceItem:
         location=asset.location,
         environment=asset.environment,
         tags=asset.tags,
+        metadata_=asset.metadata_,
         created_at=asset.created_at.isoformat() if asset.created_at else None,
         updated_at=asset.updated_at.isoformat() if asset.updated_at else None,
     )
