@@ -94,12 +94,15 @@ async def list_resources(
 
         platform_record = await session.get(PlatformRecord, platform_id)
         if platform_record is not None:
-            try:
-                platform_enum = Platform(platform_record.platform_type)
-                stmt = stmt.where(Asset.platform == platform_enum)
-                count_stmt = count_stmt.where(Asset.platform == platform_enum)
-            except ValueError:
-                # If the stored type doesn't match any enum, filter by raw string
+            # Try enum match first, fall back to case-insensitive raw match
+            matched = False
+            for p in Platform:
+                if p.value.lower() == platform_record.platform_type.lower():
+                    stmt = stmt.where(Asset.platform == p)
+                    count_stmt = count_stmt.where(Asset.platform == p)
+                    matched = True
+                    break
+            if not matched:
                 stmt = stmt.where(Asset.platform == platform_record.platform_type)
                 count_stmt = count_stmt.where(Asset.platform == platform_record.platform_type)
 
