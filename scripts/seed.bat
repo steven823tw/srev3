@@ -4,7 +4,7 @@ REM  SREv4 — Seed Initial Data (Windows)
 REM  ------------------------------------------------------------
 REM  Creates the bootstrap admin user and seeds RBAC permissions.
 REM
-REM  Safe to run multiple times (idempotent — skips if already done).
+REM  Safe to run multiple times (idempotent -- skips if already done).
 REM
 REM  All output is logged to logs\seed-YYYYMMDD-HHMMSS.log
 REM
@@ -27,36 +27,13 @@ set "DT=%DT:~0,8%-%DT:~8,6%"
 set "LOGFILE=%LOGDIR%\seed-%DT%.log"
 
 echo ============================================================ > "%LOGFILE%"
-echo  SREv4 Seed Log — %DATE% %TIME% >> "%LOGFILE%"
+echo  SREv4 Seed Log -- %DATE% %TIME% >> "%LOGFILE%"
 echo ============================================================ >> "%LOGFILE%"
 echo. >> "%LOGFILE%"
 
-:log
-set "_LEVEL=%~1"
-set "_MSG=%~2"
-set "_TS=%DATE% %TIME%"
-echo   [%_LEVEL%] %_MSG%
-echo [%_TS%] [%_LEVEL%] %_MSG% >> "%LOGFILE%"
-goto :eof
-
-:run
-set "_DESC=%~1"
-shift
-set "_CMD=%*"
-set "_TS=%DATE% %TIME%"
-echo [%_TS%] [EXEC] %_CMD% >> "%LOGFILE%"
-%_CMD% >> "%LOGFILE%" 2>&1
-set "_RC=!ERRORLEVEL!"
-if !_RC! NEQ 0 (
-    echo [%_TS%] [FAIL] exit code !_RC! >> "%LOGFILE%"
-) else (
-    echo [%_TS%] [DONE] success >> "%LOGFILE%"
-)
-goto :eof
-
 echo.
 echo ================================================
-echo   SREv4 — Seed Initial Data
+echo   SREv4 -- Seed Initial Data
 echo ================================================
 echo.
 
@@ -97,7 +74,7 @@ call :log INFO "Seeding admin user and RBAC permissions..."
 if exist "app\seed\seed_admin.py" (
     call :run "seed_admin" python -m app.seed.seed_admin
     if ERRORLEVEL 1 (
-        call :log WARN "Seed may have failed — see log for details"
+        call :log WARN "Seed may have failed -- see log for details"
         echo          Check %LOGFILE% for details.
     ) else (
         call :log OK "Seed completed successfully"
@@ -127,3 +104,37 @@ echo     scripts\seed.bat
 echo.
 pause
 endlocal
+goto :eof
+
+REM ============================================================
+REM  SUBROUTINES
+REM ============================================================
+
+:log
+set "_LEVEL=%~1"
+set "_MSG=%~2"
+set "_TS=%DATE% %TIME%"
+echo   [%_LEVEL%] %_MSG%
+echo [%_TS%] [%_LEVEL%] %_MSG% >> "%LOGFILE%"
+goto :eof
+
+:run
+set "_DESC=%~1"
+shift
+set "_CMD="
+:run_args
+if "%~1"=="" goto :run_exec
+set "_CMD=!_CMD! %~1"
+shift
+goto :run_args
+:run_exec
+set "_TS=%DATE% %TIME%"
+echo [%_TS%] [EXEC]!_CMD! >> "%LOGFILE%"
+call !_CMD! >> "%LOGFILE%" 2>&1
+set "_RC=!ERRORLEVEL!"
+if !_RC! NEQ 0 (
+    echo [%_TS%] [FAIL] exit code !_RC! >> "%LOGFILE%"
+) else (
+    echo [%_TS%] [DONE] success >> "%LOGFILE%"
+)
+goto :eof

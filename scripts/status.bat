@@ -48,7 +48,7 @@ REM ---- Test health endpoint if backend is up ---------------------------
 if "!BE_STATUS!"=="UP" (
     for /f %%h in ('curl -s -o nul -w "%%{http_code}" http://localhost:%BACKEND_PORT%/health 2^>nul') do set "HTTP_CODE=%%h"
     if "!HTTP_CODE!"=="200" (
-        echo   Health:      OK (http://localhost:%BACKEND_PORT%/health)
+        echo   Health:      OK -- http://localhost:%BACKEND_PORT%/health
     ) else (
         echo   Health:      HTTP !HTTP_CODE! at /health endpoint
     )
@@ -82,7 +82,7 @@ if "!FE_STATUS!"=="UP" (
     if NOT ERRORLEVEL 1 (
         echo   URL:        http://localhost:%FRONTEND_PORT%
     ) else (
-        echo   URL:        http://localhost:%FRONTEND_PORT% (not responding)
+        echo   URL:        http://localhost:%FRONTEND_PORT% -- not responding
     )
 ) else (
     echo   Status:     STOPPED

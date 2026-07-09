@@ -25,36 +25,13 @@ set "DT=%DT:~0,8%-%DT:~8,6%"
 set "LOGFILE=%LOGDIR%\frontend-start-%DT%.log"
 
 echo ============================================================ > "%LOGFILE%"
-echo  SREv4 Frontend Startup Log — %DATE% %TIME% >> "%LOGFILE%"
+echo  SREv4 Frontend Startup Log -- %DATE% %TIME% >> "%LOGFILE%"
 echo ============================================================ >> "%LOGFILE%"
 echo. >> "%LOGFILE%"
 
-:log
-set "_LEVEL=%~1"
-set "_MSG=%~2"
-set "_TS=%DATE% %TIME%"
-echo   [%_LEVEL%] %_MSG%
-echo [%_TS%] [%_LEVEL%] %_MSG% >> "%LOGFILE%"
-goto :eof
-
-:run
-set "_DESC=%~1"
-shift
-set "_CMD=%*"
-set "_TS=%DATE% %TIME%"
-echo [%_TS%] [EXEC] %_CMD% >> "%LOGFILE%"
-%_CMD% >> "%LOGFILE%" 2>&1
-set "_RC=!ERRORLEVEL!"
-if !_RC! NEQ 0 (
-    echo [%_TS%] [FAIL] exit code !_RC! >> "%LOGFILE%"
-) else (
-    echo [%_TS%] [DONE] success >> "%LOGFILE%"
-)
-goto :eof
-
 echo.
 echo ================================================
-echo   SREv4 — Starting Frontend Only
+echo   SREv4 -- Starting Frontend Only
 echo ================================================
 echo.
 
@@ -102,7 +79,7 @@ if not exist "node_modules" (
     call :log INFO "Installing frontend dependencies..."
     call :run "npm install" npm install
     if ERRORLEVEL 1 (
-        call :log ERROR "npm install failed — see log for details"
+        call :log ERROR "npm install failed -- see log for details"
         echo          Check %LOGFILE% for details.
         pause
         exit /b 1
@@ -124,3 +101,37 @@ npm run dev 2>&1 | powershell -Command "$input | ForEach-Object { Write-Host $_;
 
 call :log INFO "Frontend process exited"
 endlocal
+goto :eof
+
+REM ============================================================
+REM  SUBROUTINES
+REM ============================================================
+
+:log
+set "_LEVEL=%~1"
+set "_MSG=%~2"
+set "_TS=%DATE% %TIME%"
+echo   [%_LEVEL%] %_MSG%
+echo [%_TS%] [%_LEVEL%] %_MSG% >> "%LOGFILE%"
+goto :eof
+
+:run
+set "_DESC=%~1"
+shift
+set "_CMD="
+:run_args
+if "%~1"=="" goto :run_exec
+set "_CMD=!_CMD! %~1"
+shift
+goto :run_args
+:run_exec
+set "_TS=%DATE% %TIME%"
+echo [%_TS%] [EXEC]!_CMD! >> "%LOGFILE%"
+call !_CMD! >> "%LOGFILE%" 2>&1
+set "_RC=!ERRORLEVEL!"
+if !_RC! NEQ 0 (
+    echo [%_TS%] [FAIL] exit code !_RC! >> "%LOGFILE%"
+) else (
+    echo [%_TS%] [DONE] success >> "%LOGFILE%"
+)
+goto :eof

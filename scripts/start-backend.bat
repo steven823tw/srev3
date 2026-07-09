@@ -26,36 +26,13 @@ set "DT=%DT:~0,8%-%DT:~8,6%"
 set "LOGFILE=%LOGDIR%\backend-start-%DT%.log"
 
 echo ============================================================ > "%LOGFILE%"
-echo  SREv4 Backend Startup Log — %DATE% %TIME% >> "%LOGFILE%"
+echo  SREv4 Backend Startup Log -- %DATE% %TIME% >> "%LOGFILE%"
 echo ============================================================ >> "%LOGFILE%"
 echo. >> "%LOGFILE%"
 
-:log
-set "_LEVEL=%~1"
-set "_MSG=%~2"
-set "_TS=%DATE% %TIME%"
-echo   [%_LEVEL%] %_MSG%
-echo [%_TS%] [%_LEVEL%] %_MSG% >> "%LOGFILE%"
-goto :eof
-
-:run
-set "_DESC=%~1"
-shift
-set "_CMD=%*"
-set "_TS=%DATE% %TIME%"
-echo [%_TS%] [EXEC] %_CMD% >> "%LOGFILE%"
-%_CMD% >> "%LOGFILE%" 2>&1
-set "_RC=!ERRORLEVEL!"
-if !_RC! NEQ 0 (
-    echo [%_TS%] [FAIL] exit code !_RC! >> "%LOGFILE%"
-) else (
-    echo [%_TS%] [DONE] success >> "%LOGFILE%"
-)
-goto :eof
-
 echo.
 echo ================================================
-echo   SREv4 — Starting Backend Only
+echo   SREv4 -- Starting Backend Only
 echo ================================================
 echo.
 
@@ -116,7 +93,7 @@ if not exist "requirements.txt" (
 )
 call :run "pip install" pip install --quiet -r requirements.txt
 if ERRORLEVEL 1 (
-    call :log ERROR "pip install failed — see log for details"
+    call :log ERROR "pip install failed -- see log for details"
     echo          Check %LOGFILE% for details.
     pause
     exit /b 1
@@ -130,7 +107,7 @@ if exist "alembic.ini" (
     call "%VENV%\Scripts\activate.bat"
     call :run "alembic upgrade" alembic upgrade head
     if ERRORLEVEL 1 (
-        call :log WARN "Migrations had issues — see log for details"
+        call :log WARN "Migrations had issues -- see log for details"
     ) else (
         call :log OK "Migrations complete"
     )
@@ -154,3 +131,37 @@ uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload 2>&1 | powershell -Comm
 
 call :log INFO "Backend process exited"
 endlocal
+goto :eof
+
+REM ============================================================
+REM  SUBROUTINES
+REM ============================================================
+
+:log
+set "_LEVEL=%~1"
+set "_MSG=%~2"
+set "_TS=%DATE% %TIME%"
+echo   [%_LEVEL%] %_MSG%
+echo [%_TS%] [%_LEVEL%] %_MSG% >> "%LOGFILE%"
+goto :eof
+
+:run
+set "_DESC=%~1"
+shift
+set "_CMD="
+:run_args
+if "%~1"=="" goto :run_exec
+set "_CMD=!_CMD! %~1"
+shift
+goto :run_args
+:run_exec
+set "_TS=%DATE% %TIME%"
+echo [%_TS%] [EXEC]!_CMD! >> "%LOGFILE%"
+call !_CMD! >> "%LOGFILE%" 2>&1
+set "_RC=!ERRORLEVEL!"
+if !_RC! NEQ 0 (
+    echo [%_TS%] [FAIL] exit code !_RC! >> "%LOGFILE%"
+) else (
+    echo [%_TS%] [DONE] success >> "%LOGFILE%"
+)
+goto :eof

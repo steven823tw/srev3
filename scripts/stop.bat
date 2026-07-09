@@ -22,7 +22,7 @@ echo Checking port 8001 (backend)...
 set "FOUND=0"
 for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8001 " ^| findstr "LISTENING"') do (
     for /f "tokens=1" %%t in ('tasklist /FI "PID eq %%p" ^| findstr /i "uvicorn python node"') do (
-        echo   Stopping PID %%p (%%t)...
+        echo   Stopping PID %%p -- %%t...
         taskkill /PID %%p /F >nul 2>&1
         echo   [OK] Stopped.
         set "FOUND=1"
@@ -38,7 +38,7 @@ echo Checking port 3000 (frontend)...
 set "FOUND=0"
 for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":3000 " ^| findstr "LISTENING"') do (
     for /f "tokens=1" %%t in ('tasklist /FI "PID eq %%p" ^| findstr /i "node vite npm"') do (
-        echo   Stopping PID %%p (%%t)...
+        echo   Stopping PID %%p -- %%t...
         taskkill /PID %%p /F >nul 2>&1
         echo   [OK] Stopped.
         set "FOUND=1"
@@ -59,7 +59,7 @@ if NOT ERRORLEVEL 1 (
 )
 tasklist /FI "IMAGENAME eq node.exe" 2>NUL | find /I "node" >nul 2>&1
 if NOT ERRORLEVEL 1 (
-    echo   Note: node.exe still running (may be unrelated process).
+    echo   Note: node.exe still running -- may be unrelated process.
 )
 
 echo.
