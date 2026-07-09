@@ -36,7 +36,7 @@ export interface PaginatedResponse<T> {
 }
 
 export interface ResourceStats {
-  total_assets: number;
+  total_resources: number;
   by_platform: Array<{ platform: string; count: number }>;
   by_type: Array<{ type: string; count: number }>;
   by_status: Array<{ status: string; count: number }>;
@@ -60,10 +60,10 @@ export async function getResources(
   if (filters.status) params["status"] = filters.status;
   if (filters.page) params["page"] = filters.page;
   if (filters.pageSize) params["limit"] = filters.pageSize;
-  return httpClient.get<PaginatedResponse<Asset>>("/assets", params);
+  return httpClient.get<PaginatedResponse<Asset>>("/resources", params);
 }
 
 /** 获取资源统计 */
 export async function getResourceStats(): Promise<ResourceStats> {
-  return httpClient.get<ResourceStats>("/assets/stats");
+  return httpClient.get<ResourceStats>("/resources/stats");
 }

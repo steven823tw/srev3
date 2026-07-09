@@ -14,10 +14,10 @@ import { httpClient } from '@/api/client'
 
 interface OperationDef {
   id: string
-  title: string
+  name: string
   description: string
   category: string
-  risk: string
+  risk_level: string
   params_schema: Record<string, unknown>
 }
 
@@ -90,7 +90,7 @@ export default function OperationsPage() {
   const filtered = operations.filter((op) => {
     if (!search) return true
     const q = search.toLowerCase()
-    return op.id.toLowerCase().includes(q) || op.title.toLowerCase().includes(q) || op.description.toLowerCase().includes(q)
+    return op.id.toLowerCase().includes(q) || op.name.toLowerCase().includes(q) || op.description.toLowerCase().includes(q)
   })
 
   const handleExecute = () => {
@@ -124,8 +124,8 @@ export default function OperationsPage() {
       key: 'risk',
       title: '风险',
       render: (_, op) => (
-        <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${RISK_COLORS[op.risk] ?? 'bg-gray-100 text-gray-600'}`}>
-          {op.risk}
+        <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${RISK_COLORS[op.risk_level] ?? 'bg-gray-100 text-gray-600'}`}>
+          {op.risk_level}
         </span>
       ),
     },

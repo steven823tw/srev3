@@ -41,7 +41,7 @@ export async function getDashboardOverview(): Promise<DashboardOverview> {
   const [overview, recentOps, platformHealth] = await Promise.all([
     httpClient.get("/dashboard/overview"),
     httpClient.get("/dashboard/recent-operations?limit=5"),
-    httpClient.get("/platforms/inventory").catch(() => null),
+    httpClient.get("/platforms/inventory/summary").catch(() => null),
   ]);
 
   const ov = overview?.data ?? overview;

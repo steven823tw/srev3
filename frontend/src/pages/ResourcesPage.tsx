@@ -167,7 +167,7 @@ export default function ResourcesPage() {
       {stats && (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Card className="text-center">
-            <p className="text-2xl font-bold text-gray-900">{stats.total_assets}</p>
+            <p className="text-2xl font-bold text-gray-900">{stats.total_resources}</p>
             <p className="text-sm text-gray-500">总资源数</p>
           </Card>
           <Card className="text-center">

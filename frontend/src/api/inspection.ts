@@ -79,16 +79,20 @@ export async function getHealthScore(): Promise<HealthScore> {
   return httpClient.get<HealthScore>("/inspection/health/score");
 }
 
-/** 获取巡检记录列表 */
+/** 获取巡检记录列表（后端暂无 runs 端点，用 results 替代） */
 export async function getInspectionRuns(params?: {
   platform?: string;
   status?: string;
   limit?: number;
   offset?: number;
 }): Promise<PaginatedResponse<InspectionRun>> {
-  const raw = await httpClient.get<InspectionRun[]>("/inspection/runs", params);
-  const items = Array.isArray(raw) ? raw : [];
-  return { items, total: items.length };
+  try {
+    const raw = await httpClient.get<any>("/inspection/results", params);
+    const items = Array.isArray(raw) ? raw : (raw?.items ?? []);
+    return { items, total: raw?.total ?? items.length };
+  } catch {
+    return { items: [], total: 0 };
+  }
 }
 
 /** 获取修复工单列表 (关联巡检) */
