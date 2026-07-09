@@ -22,6 +22,7 @@ import { cn } from "@/utils/cn";
 import {
   getAlerts,
   acknowledgeAlert,
+  resolveAlert,
   createTicketFromAlert,
   getAlertStats,
 } from "@/api/alerts";
@@ -224,6 +225,14 @@ export default function AlertsPage() {
 
   const ticketMutation = useMutation({
     mutationFn: (id: number) => createTicketFromAlert(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["alerts"] });
+      queryClient.invalidateQueries({ queryKey: ["alerts-stats"] });
+    },
+  });
+
+  const resolveMutation = useMutation({
+    mutationFn: ({ id, notes }: { id: number; notes: string }) => resolveAlert(id, notes),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["alerts"] });
       queryClient.invalidateQueries({ queryKey: ["alerts-stats"] });
@@ -457,12 +466,13 @@ export default function AlertsPage() {
               取消
             </Button>
             <Button
-              disabled={!resolveNotes.trim()}
+              disabled={!resolveNotes.trim() || resolveMutation.isPending}
               onClick={() => {
-                // Full resolve with notes would call resolveAlert here
-                setResolveAlertId(null);
-                queryClient.invalidateQueries({ queryKey: ["alerts"] });
-                queryClient.invalidateQueries({ queryKey: ["alerts-stats"] });
+                if (resolveAlertId != null && resolveNotes.trim()) {
+                  resolveMutation.mutate({ id: resolveAlertId, notes: resolveNotes });
+                  setResolveAlertId(null);
+                  setResolveNotes("");
+                }
               }}
             >
               <Wrench className="h-4 w-4" />

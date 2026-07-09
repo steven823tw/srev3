@@ -44,8 +44,9 @@ export async function runInspection(
   platforms?: string[],
   categories?: string[],
 ): Promise<InspectionRun> {
-  const body: InspectionRunRequest = {};
-  if (platforms?.length) body.platform = platforms[0];
+  const body: Record<string, unknown> = {};
+  if (platforms?.length) body.platforms = platforms;
+  if (categories?.length) body.categories = categories;
   return httpClient.post<InspectionRun>("/inspection/run", body);
 }
 

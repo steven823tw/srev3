@@ -82,13 +82,14 @@ export const OPERATION_STATUS_LABELS: Record<string, string> = {
 }
 
 // ==================== 告警严重级别 ====================
-export type Severity = 'P0' | 'P1' | 'P2' | 'P3'
+export type Severity = 'P0' | 'P1' | 'P2' | 'P3' | 'P4'
 
 export const SEVERITY_CONFIG: Record<Severity, { bg: string; text: string; border: string }> = {
   P0: { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-300' },
   P1: { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-300' },
   P2: { bg: 'bg-yellow-100', text: 'text-yellow-700', border: 'border-yellow-300' },
   P3: { bg: 'bg-blue-100', text: 'text-blue-700', border: 'border-blue-300' },
+  P4: { bg: 'bg-gray-100', text: 'text-gray-600', border: 'border-gray-300' },
 }
 
 // ==================== 告警级别 ====================
