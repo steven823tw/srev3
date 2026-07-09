@@ -191,11 +191,23 @@ echo.
 call :log STEP "[8/8] Starting services..."
 echo.
 call :log INFO "Starting backend on port 8001..."
-call "%VENV%\Scripts\activate.bat"
-cd /d "%BACKEND%"
-start "SREv4 Backend" /B cmd /c "uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload > "%LOGDIR%\backend.log" 2>&1"
-set "BACKEND_PID=!ERRORLEVEL!"
-call :log INFO "Backend process launched -- PID: %BACKEND_PID%"
+
+REM --- Write detached launcher scripts ---
+> "%LOGDIR%\launch-backend.bat" (
+    echo @echo off
+    echo cd /d "%BACKEND%"
+    echo call "%VENV%\Scripts\activate.bat"
+    echo uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload ^> "%LOGDIR%\backend.log" 2^>^&1
+)
+> "%LOGDIR%\launch-frontend.bat" (
+    echo @echo off
+    echo cd /d "%FRONTEND%"
+    echo node "node_modules\vite\bin\vite.js" --port 3000 --host 0.0.0.0 ^> "%LOGDIR%\frontend.log" 2^>^&1
+)
+
+REM --- Start via wmic (fully detached from parent console) ---
+wmic process call create 'cmd.exe /c "%LOGDIR%\launch-backend.bat"' >nul 2>&1
+call :log OK "Backend launcher started"
 
 REM ---- Wait for backend to be ready (max 30 seconds) ---------
 call :log INFO "Waiting for backend to respond..."
@@ -242,7 +254,8 @@ if not exist "node_modules" (
 
 REM ==================== START FRONTEND ========================
 call :log INFO "Starting frontend on port 3000..."
-start "SREv4 Frontend" /B cmd /c "npm run dev > "%LOGDIR%\frontend.log" 2>&1"
+wmic process call create 'cmd.exe /c "%LOGDIR%\launch-frontend.bat"' >nul 2>&1
+call :log OK "Frontend launcher started"
 
 REM ---- Wait for frontend to be ready (max 30 seconds) --------
 set /a RETRIES=0

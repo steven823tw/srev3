@@ -1,11 +1,9 @@
 @echo off
 REM ============================================================
-REM  SREv4 — Backend-Only Startup (Windows)
+REM  SREv4 — Start Backend (Windows)
 REM  ------------------------------------------------------------
-REM  Creates venv, installs Python deps, runs migrations,
-REM  and starts uvicorn on port 8001.
-REM
-REM  All output is logged to logs\backend-start-YYYYMMDD-HHMMSS.log
+REM  Creates venv, installs deps, starts uvicorn on port 8001.
+REM  Process runs detached (survives when this window closes).
 REM
 REM  Usage:  double-click or run from cmd
 REM ============================================================
@@ -20,29 +18,28 @@ set "LOGDIR=%ROOT%\logs"
 
 if not exist "%LOGDIR%" mkdir "%LOGDIR%"
 
-REM --- Generate timestamped log filename ---
 for /f "tokens=2 delims==" %%I in ('wmic os get localdatetime /value 2^>nul') do set "DT=%%I"
 set "DT=%DT:~0,8%-%DT:~8,6%"
 set "LOGFILE=%LOGDIR%\backend-start-%DT%.log"
 
 echo ============================================================ > "%LOGFILE%"
-echo  SREv4 Backend Startup Log -- %DATE% %TIME% >> "%LOGFILE%"
+echo  SREv4 Backend Startup -- %DATE% %TIME% >> "%LOGFILE%"
 echo ============================================================ >> "%LOGFILE%"
 echo. >> "%LOGFILE%"
 
 echo.
 echo ================================================
-echo   SREv4 -- Starting Backend Only
+echo   SREv4 — Start Backend
 echo ================================================
 echo.
 
 call :log STEP "Backend startup initiated"
 
 REM ---- Check Python -------------------------------------------------------
-call :log INFO "Checking Python installation..."
+call :log INFO "Checking Python..."
 python --version >nul 2>&1
 if ERRORLEVEL 1 (
-    call :log ERROR "Python not installed or not in PATH"
+    call :log ERROR "Python not found"
     pause
     exit /b 1
 )
@@ -55,25 +52,21 @@ netstat -ano | findstr ":8001 " | findstr "LISTENING" >nul 2>&1
 if NOT ERRORLEVEL 1 (
     call :log WARN "Port 8001 is already in use"
     for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8001 " ^| findstr "LISTENING"') do (
-        call :log WARN "  PID %%p occupying port 8001"
+        call :log WARN "  PID %%p on port 8001"
     )
     choice /C YN /M "Continue anyway"
     if ERRORLEVEL 2 (
-        call :log INFO "User chose to abort"
+        call :log INFO "User aborted"
         exit /b 1
     )
-    call :log INFO "User chose to continue despite port conflict"
 )
 
-REM ---- Virtual environment ------------------------------------------------
-echo.
-call :log INFO "Setting up Python virtual environment..."
+REM ---- Setup venv ----------------------------------------------------------
 if not exist "%VENV%\Scripts\activate.bat" (
-    call :log INFO "Creating venv at %VENV%..."
+    call :log INFO "Creating virtual environment..."
     call :run "Create venv" python -m venv "%VENV%"
     if ERRORLEVEL 1 (
         call :log ERROR "Failed to create venv"
-        echo          Check %LOGFILE% for details.
         pause
         exit /b 1
     )
@@ -82,60 +75,65 @@ if not exist "%VENV%\Scripts\activate.bat" (
     call :log OK "Virtual environment exists"
 )
 
-REM ---- Install dependencies ----------------------------------------------
+REM ---- Install dependencies ------------------------------------------------
 call :log INFO "Installing backend dependencies..."
 call "%VENV%\Scripts\activate.bat"
 cd /d "%BACKEND%"
-if not exist "requirements.txt" (
-    call :log ERROR "requirements.txt not found in %BACKEND%"
-    pause
-    exit /b 1
-)
 call :run "pip install" pip install --quiet -r requirements.txt
 if ERRORLEVEL 1 (
-    call :log ERROR "pip install failed -- see log for details"
-    echo          Check %LOGFILE% for details.
+    call :log ERROR "pip install failed"
     pause
     exit /b 1
 )
 call :log OK "Dependencies installed"
 
-REM ---- Database migrations ------------------------------------------------
-echo.
-call :log INFO "Running database migrations..."
-if exist "alembic.ini" (
-    call "%VENV%\Scripts\activate.bat"
-    call :run "alembic upgrade" alembic upgrade head
-    if ERRORLEVEL 1 (
-        call :log WARN "Migrations had issues -- see log for details"
-    ) else (
-        call :log OK "Migrations complete"
-    )
-) else (
-    call :log INFO "No alembic.ini found, skipping migrations"
+REM ---- Start backend (detached via wmic) -----------------------------------
+call :log INFO "Starting uvicorn on port 8001..."
+
+> "%LOGDIR%\launch-backend.bat" (
+    echo @echo off
+    echo cd /d "%BACKEND%"
+    echo call "%VENV%\Scripts\activate.bat"
+    echo uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload ^> "%LOGDIR%\backend.log" 2^>^&1
 )
 
-REM ---- Start backend ------------------------------------------------------
-echo.
-call :log STEP "Starting backend on port 8001..."
-call "%VENV%\Scripts\activate.bat"
-cd /d "%BACKEND%"
-echo.
-echo   Log file: %LOGFILE%
-echo   Backend output: %LOGDIR%\backend.log
-echo   Press Ctrl+C to stop.
-echo.
+wmic process call create 'cmd.exe /c "%LOGDIR%\launch-backend.bat"' >nul 2>&1
+call :log OK "Backend process launched (detached)"
 
-call :log INFO "Launching uvicorn..."
-uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload 2>&1 | powershell -Command "$input | ForEach-Object { Write-Host $_; Add-Content -Path '%LOGFILE%' -Value $_ }"
+REM ---- Wait for backend to be ready ----------------------------------------
+call :log INFO "Waiting for backend to respond..."
+set /a RETRIES=0
+:wait_loop
+timeout /t 2 /nobreak >nul 2>&1
+set /a RETRIES+=1
+curl -s http://localhost:8001/health >nul 2>&1
+if ERRORLEVEL 1 (
+    if %RETRIES% GEQ 15 (
+        call :log ERROR "Backend did not respond within 30 seconds"
+        echo          Check %LOGDIR%\backend.log
+        pause
+        exit /b 1
+    )
+    goto wait_loop
+)
 
-call :log INFO "Backend process exited"
+call :log STEP "Backend is running"
+
+echo.
+echo ================================================
+echo   Backend Running
+echo ================================================
+echo.
+echo   URL:       http://localhost:8001
+echo   API Docs:  http://localhost:8001/docs
+echo   Log:       %LOGDIR%\backend.log
+echo.
+echo   Close this window — backend keeps running.
+echo   Run scripts\stop.bat to stop it.
+echo.
+pause
 endlocal
 goto :eof
-
-REM ============================================================
-REM  SUBROUTINES
-REM ============================================================
 
 :log
 set "_LEVEL=%~1"
