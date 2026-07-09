@@ -267,32 +267,48 @@ function getColumns(type: string): Column<Resource>[] {
         render: (_, r) => <span className="font-mono text-sm">{r.ip_address || '-'}</span>,
       },
       {
-        key: 'cpu_cores',
-        title: 'CPU 核数',
-        render: (_, r) => <span className="text-sm">{r.metadata_?.cpu_cores ?? '-'}</span>,
+        key: 'cpu',
+        title: 'CPU',
+        render: (_, r) => {
+          const cores = r.metadata_?.cpu_cores
+          const pct = r.metadata_?.cpu_usage_pct
+          return (
+            <div>
+              <span className="text-sm">{cores ?? '-'} 核</span>
+              {pct != null && <p className="text-xs text-gray-500">使用率 {pct}%</p>}
+            </div>
+          )
+        },
       },
       {
         key: 'memory',
         title: '内存',
         render: (_, r) => {
-          const mb = r.metadata_?.memory_mb as number | undefined
-          return <span className="text-sm">{mb ? `${(mb / 1024).toFixed(0)} GB` : '-'}</span>
+          const total = r.metadata_?.memory_mb as number | undefined
+          const used = r.metadata_?.mem_used_mb as number | undefined
+          const pct = r.metadata_?.mem_usage_pct
+          return (
+            <div>
+              <span className="text-sm">{total ? `${(total / 1024).toFixed(0)} GB` : '-'}</span>
+              {used != null && <p className="text-xs text-gray-500">{(used / 1024).toFixed(0)} GB ({pct ?? '-'}%)</p>}
+            </div>
+          )
         },
-      },
-      {
-        key: 'model',
-        title: '型号',
-        render: (_, r) => <span className="text-xs text-gray-600">{(r.metadata_?.model as string) || '-'}</span>,
-      },
-      {
-        key: 'esxi',
-        title: 'ESXi 版本',
-        render: (_, r) => <span className="text-xs text-gray-600">{r.metadata_?.esxi_version as string || '-'}</span>,
       },
       {
         key: 'vm_count',
         title: '虚拟机数',
         render: (_, r) => <span className="text-sm font-medium">{r.metadata_?.vm_count ?? '-'}</span>,
+      },
+      {
+        key: 'esxi',
+        title: '版本',
+        render: (_, r) => <span className="text-xs text-gray-600">{r.metadata_?.esxi_version as string || '-'}</span>,
+      },
+      {
+        key: 'model',
+        title: '型号',
+        render: (_, r) => <span className="text-xs text-gray-600">{(r.metadata_?.model as string) || '-'}</span>,
       },
     )
   }

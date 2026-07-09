@@ -202,13 +202,29 @@ class FusionComputeAdapter(PlatformAdapter):
             try:
                 hosts_data = await self._request("GET", f"/service/sites/{site_id}/hosts")
                 for host in hosts_data.get("hosts", []):
+                    cpu_cores = host.get("cpuQuantity") or host.get("cpuTotalCores")
+                    mem_mb = host.get("memQuantityMB") or host.get("memTotalSizeMB")
+                    cpu_usage_pct = host.get("cpuUsage")
+                    mem_usage_pct = host.get("memUsage")
+                    mem_used_mb = host.get("memUsedSizeMB")
                     devices.append({
                         "id": host.get("urn", ""),
                         "name": host.get("name", ""),
                         "asset_type": "host",
                         "ip_address": host.get("ip", ""),
                         "hostname": host.get("name", ""),
-                        "status": host.get("status", ""),
+                        "status": "running" if host.get("status") == "normal" else host.get("status", ""),
+                        "metadata": {
+                            "cpu_cores": cpu_cores,
+                            "memory_mb": mem_mb,
+                            "cpu_usage_pct": cpu_usage_pct,
+                            "mem_usage_pct": mem_usage_pct,
+                            "mem_used_mb": mem_used_mb,
+                            "vm_count": host.get("vmCount", 0),
+                            "model": host.get("arch", ""),
+                            "vendor": host.get("cpuVendor", ""),
+                            "esxi_version": f"FusionCompute {host.get('version', '')}",
+                        },
                     })
             except Exception as e:
                 logger.warning("fc_host_sync_failed", site_id=site_id, error=str(e))
@@ -234,17 +250,22 @@ class FusionComputeAdapter(PlatformAdapter):
                 for ds in ds_data.get("datastores", []):
                     cap_gb = ds.get("capacityGB", 0)
                     used_gb = ds.get("usedSizeGB", 0)
+                    storage_type = ds.get("storageType", "")
+                    # Normalize storage type
+                    type_map = {"LOCALPOME": "Local", "NAS": "NAS", "LUNPOME": "SAN", "LUN": "SAN"}
+                    ds_type = type_map.get(storage_type, storage_type)
                     devices.append({
                         "id": ds.get("urn", ""),
                         "name": ds.get("name", ""),
                         "asset_type": "datastore",
                         "ip_address": "",
                         "hostname": ds.get("name", ""),
-                        "status": ds.get("status", ""),
+                        "status": "normal" if ds.get("status") == "NORMAL" else ds.get("status", ""),
                         "metadata": {
                             "capacity_gb": cap_gb,
                             "used_gb": used_gb,
                             "usage_percent": round(used_gb / cap_gb * 100, 1) if cap_gb > 0 else 0,
+                            "type": ds_type,
                         },
                     })
             except Exception as e:
