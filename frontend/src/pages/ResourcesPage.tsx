@@ -68,13 +68,13 @@ export default function ResourcesPage() {
   })
 
   // Paginated resources by type
-  const { data, isLoading, refetch, isFetching } = useQuery({
+  const { data, isLoading, refetch, isFetching, error } = useQuery({
     queryKey: ['resources', activeType, page, search],
     queryFn: async () => {
       const params: Record<string, string | number> = { page, page_size: PAGE_SIZE }
       if (activeType !== 'all') params.asset_type = activeType
       if (search) params.search = search
-      return httpClient.get<PaginatedResponse>('/resources', params)
+      return httpClient.get<PaginatedResponse>('/resources', { params })
     },
   })
 
@@ -87,6 +87,14 @@ export default function ResourcesPage() {
   }
 
   if (isLoading) return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>
+
+  if (error) {
+    return (
+      <div className="flex h-full items-center justify-center text-red-600">
+        加载失败: {(error as Error)?.message ?? '未知错误'}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

@@ -47,6 +47,10 @@ export async function getPlatforms(): Promise<PlatformListResponse> {
     httpClient.get<any>("/platforms/inventory/summary").catch(() => null),
   ]);
 
+  if (!list?.items) {
+    return { items: [], total: 0 };
+  }
+
   const inventoryMap = new Map<number, { vm_count: number; host_count: number }>();
   if (inventory?.platforms) {
     for (const p of inventory.platforms) {
@@ -54,7 +58,7 @@ export async function getPlatforms(): Promise<PlatformListResponse> {
     }
   }
 
-  const items = (list.items ?? []).map((p) => ({
+  const items = list.items.map((p) => ({
     ...p,
     vm_count: inventoryMap.get(p.id)?.vm_count ?? 0,
     host_count: inventoryMap.get(p.id)?.host_count ?? 0,
