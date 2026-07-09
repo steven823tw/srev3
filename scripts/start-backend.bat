@@ -5,6 +5,8 @@ REM  ------------------------------------------------------------
 REM  Creates venv, installs Python deps, runs migrations,
 REM  and starts uvicorn on port 8001.
 REM
+REM  All output is logged to logs\backend-start-YYYYMMDD-HHMMSS.log
+REM
 REM  Usage:  double-click or run from cmd
 REM ============================================================
 
@@ -16,87 +18,139 @@ set "BACKEND=%ROOT%\backend"
 set "VENV=%BACKEND%\venv"
 set "LOGDIR=%ROOT%\logs"
 
+if not exist "%LOGDIR%" mkdir "%LOGDIR%"
+
+REM --- Generate timestamped log filename ---
+for /f "tokens=2 delims==" %%I in ('wmic os get localdatetime /value 2^>nul') do set "DT=%%I"
+set "DT=%DT:~0,8%-%DT:~8,6%"
+set "LOGFILE=%LOGDIR%\backend-start-%DT%.log"
+
+echo ============================================================ > "%LOGFILE%"
+echo  SREv4 Backend Startup Log — %DATE% %TIME% >> "%LOGFILE%"
+echo ============================================================ >> "%LOGFILE%"
+echo. >> "%LOGFILE%"
+
+:log
+set "_LEVEL=%~1"
+set "_MSG=%~2"
+set "_TS=%DATE% %TIME%"
+echo   [%_LEVEL%] %_MSG%
+echo [%_TS%] [%_LEVEL%] %_MSG% >> "%LOGFILE%"
+goto :eof
+
+:run
+set "_DESC=%~1"
+shift
+set "_CMD=%*"
+set "_TS=%DATE% %TIME%"
+echo [%_TS%] [EXEC] %_CMD% >> "%LOGFILE%"
+%_CMD% >> "%LOGFILE%" 2>&1
+set "_RC=!ERRORLEVEL!"
+if !_RC! NEQ 0 (
+    echo [%_TS%] [FAIL] exit code !_RC! >> "%LOGFILE%"
+) else (
+    echo [%_TS%] [DONE] success >> "%LOGFILE%"
+)
+goto :eof
+
 echo.
 echo ================================================
 echo   SREv4 — Starting Backend Only
 echo ================================================
 echo.
 
-if not exist "%LOGDIR%" mkdir "%LOGDIR%"
+call :log STEP "Backend startup initiated"
 
 REM ---- Check Python -------------------------------------------------------
+call :log INFO "Checking Python installation..."
 python --version >nul 2>&1
 if ERRORLEVEL 1 (
-    echo [ERROR] Python not installed or not in PATH.
+    call :log ERROR "Python not installed or not in PATH"
     pause
     exit /b 1
 )
-for /f "tokens=2 delims= " %%v in ('python --version') do echo [OK] Python %%v found.
-
-REM ---- Check Node.js is NOT required, but warn if present ---------------
+for /f "tokens=2 delims= " %%v in ('python --version') do set "PYVER=%%v"
+call :log OK "Python %PYVER% found"
 
 REM ---- Check port 8001 ----------------------------------------------------
+call :log INFO "Checking port 8001..."
 netstat -ano | findstr ":8001 " | findstr "LISTENING" >nul 2>&1
 if NOT ERRORLEVEL 1 (
-    echo [WARN] Port 8001 is already in use.
+    call :log WARN "Port 8001 is already in use"
     for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8001 " ^| findstr "LISTENING"') do (
-        echo        PID: %%p
+        call :log WARN "  PID %%p occupying port 8001"
     )
     choice /C YN /M "Continue anyway"
-    if ERRORLEVEL 2 exit /b 1
+    if ERRORLEVEL 2 (
+        call :log INFO "User chose to abort"
+        exit /b 1
+    )
+    call :log INFO "User chose to continue despite port conflict"
 )
 
 REM ---- Virtual environment ------------------------------------------------
 echo.
+call :log INFO "Setting up Python virtual environment..."
 if not exist "%VENV%\Scripts\activate.bat" (
-    echo Creating virtual environment...
-    python -m venv "%VENV%"
+    call :log INFO "Creating venv at %VENV%..."
+    call :run "Create venv" python -m venv "%VENV%"
     if ERRORLEVEL 1 (
-        echo [ERROR] Failed to create venv.
+        call :log ERROR "Failed to create venv"
+        echo          Check %LOGFILE% for details.
         pause
         exit /b 1
     )
-    echo [OK] Virtual environment created.
+    call :log OK "Virtual environment created"
 ) else (
-    echo [OK] Virtual environment exists.
+    call :log OK "Virtual environment exists"
 )
 
 REM ---- Install dependencies ----------------------------------------------
-echo.
-echo Installing backend dependencies...
+call :log INFO "Installing backend dependencies..."
 call "%VENV%\Scripts\activate.bat"
 cd /d "%BACKEND%"
-pip install --quiet -r requirements.txt
-if ERRORLEVEL 1 (
-    echo [ERROR] pip install failed.
+if not exist "requirements.txt" (
+    call :log ERROR "requirements.txt not found in %BACKEND%"
     pause
     exit /b 1
 )
-echo [OK] Dependencies installed.
+call :run "pip install" pip install --quiet -r requirements.txt
+if ERRORLEVEL 1 (
+    call :log ERROR "pip install failed — see log for details"
+    echo          Check %LOGFILE% for details.
+    pause
+    exit /b 1
+)
+call :log OK "Dependencies installed"
 
 REM ---- Database migrations ------------------------------------------------
 echo.
+call :log INFO "Running database migrations..."
 if exist "alembic.ini" (
-    echo Running migrations...
     call "%VENV%\Scripts\activate.bat"
-    alembic upgrade head
+    call :run "alembic upgrade" alembic upgrade head
     if ERRORLEVEL 1 (
-        echo [WARN] Migrations had issues.
+        call :log WARN "Migrations had issues — see log for details"
     ) else (
-        echo [OK] Migrations complete.
+        call :log OK "Migrations complete"
     )
 ) else (
-    echo [SKIP] No alembic.ini found.
+    call :log INFO "No alembic.ini found, skipping migrations"
 )
 
 REM ---- Start backend ------------------------------------------------------
 echo.
-echo Starting backend on port 8001...
+call :log STEP "Starting backend on port 8001..."
 call "%VENV%\Scripts\activate.bat"
 cd /d "%BACKEND%"
 echo.
-echo   Backend log: %LOGDIR%\backend.log
+echo   Log file: %LOGFILE%
+echo   Backend output: %LOGDIR%\backend.log
 echo   Press Ctrl+C to stop.
 echo.
-uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+
+call :log INFO "Launching uvicorn..."
+uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload 2>&1 | powershell -Command "$input | ForEach-Object { Write-Host $_; Add-Content -Path '%LOGFILE%' -Value $_ }"
+
+call :log INFO "Backend process exited"
 endlocal

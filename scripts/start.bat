@@ -5,6 +5,8 @@ REM  ------------------------------------------------------------
 REM  Starts backend (FastAPI :8001) and frontend (Vite :3000),
 REM  runs migrations, seeds data, then opens the browser.
 REM
+REM  All output is logged to logs\start-YYYYMMDD-HHMMSS.log
+REM
 REM  Usage:  double-click or run from cmd
 REM ============================================================
 
@@ -18,27 +20,67 @@ set "FRONTEND=%ROOT%\frontend"
 set "VENV=%BACKEND%\venv"
 set "LOGDIR=%ROOT%\logs"
 
+REM --- Create logs directory if missing ---
+if not exist "%LOGDIR%" mkdir "%LOGDIR%"
+
+REM --- Generate timestamped log filename ---
+for /f "tokens=2 delims==" %%I in ('wmic os get localdatetime /value 2^>nul') do set "DT=%%I"
+set "DT=%DT:~0,8%-%DT:~8,6%"
+set "LOGFILE=%LOGDIR%\start-%DT%.log"
+
+REM --- Initialize log file ---
+echo ============================================================ > "%LOGFILE%"
+echo  SREv4 Startup Log — %DATE% %TIME% >> "%LOGFILE%"
+echo ============================================================ >> "%LOGFILE%"
+echo. >> "%LOGFILE%"
+
+REM --- Logging subroutine ---
+REM Usage: call :log [INFO|OK|WARN|ERROR|STEP] "message"
+:log
+set "_LEVEL=%~1"
+set "_MSG=%~2"
+set "_TS=%DATE% %TIME%"
+echo   [%_LEVEL%] %_MSG%
+echo [%_TS%] [%_LEVEL%] %_MSG% >> "%LOGFILE%"
+goto :eof
+
+REM --- Log and run a command, capturing output ---
+REM Usage: call :run "description" command [args...]
+:run
+set "_DESC=%~1"
+shift
+set "_CMD=%*"
+set "_TS=%DATE% %TIME%"
+echo [%_TS%] [EXEC] %_CMD% >> "%LOGFILE%"
+%_CMD% >> "%LOGFILE%" 2>&1
+set "_RC=!ERRORLEVEL!"
+if !_RC! NEQ 0 (
+    echo [%_TS%] [FAIL] exit code !_RC! >> "%LOGFILE%"
+) else (
+    echo [%_TS%] [DONE] success >> "%LOGFILE%"
+)
+goto :eof
+
 echo.
 echo ================================================
 echo   SREv4 — Starting All Services
 echo ================================================
 echo.
 
-REM ---- Create logs directory if missing -----------------------
-if not exist "%LOGDIR%" mkdir "%LOGDIR%"
+call :log STEP "Startup initiated"
 
 REM ==================== CHECK PYTHON =========================
-echo [1/8] Checking Python installation...
+call :log INFO "[1/8] Checking Python installation..."
 python --version >nul 2>&1
 if ERRORLEVEL 1 (
-    echo   [ERROR] Python is not installed or not in PATH.
+    call :log ERROR "Python is not installed or not in PATH"
     echo          Download from https://www.python.org/downloads/
     echo          Make sure to check "Add Python to PATH" during install.
     pause
     exit /b 1
 )
 for /f "tokens=2 delims= " %%v in ('python --version') do set "PYVER=%%v"
-echo   [OK] Python %PYVER% found.
+call :log OK "Python %PYVER% found"
 
 REM Extract major.minor for a basic version check
 for /f "tokens=1,2 delims=." %%a in ("%PYVER%") do (
@@ -46,134 +88,144 @@ for /f "tokens=1,2 delims=." %%a in ("%PYVER%") do (
     set /a PY_MINOR=%%b
 )
 if %PY_MAJOR% LSS 3 (
-    echo   [ERROR] Python 3.10+ required.
+    call :log ERROR "Python 3.10+ required, found %PYVER%"
     pause
     exit /b 1
 )
 if %PY_MAJOR% EQU 3 if %PY_MINOR% LSS 10 (
-    echo   [ERROR] Python 3.10+ required. Found %PYVER%.
+    call :log ERROR "Python 3.10+ required, found %PYVER%"
     pause
     exit /b 1
 )
 
 REM ==================== CHECK NODE.JS =========================
-echo [2/8] Checking Node.js installation...
+call :log INFO "[2/8] Checking Node.js installation..."
 node --version >nul 2>&1
 if ERRORLEVEL 1 (
-    echo   [ERROR] Node.js is not installed or not in PATH.
+    call :log ERROR "Node.js is not installed or not in PATH"
     echo          Download from https://nodejs.org/ (LTS recommended)
     pause
     exit /b 1
 )
 for /f "tokens=1 delims=v" %%v in ('node --version') do set "NODEVER=%%v"
-echo   [OK] Node.js %NODEVER% found.
+call :log OK "Node.js %NODEVER% found"
 
 for /f "tokens=1 delims=." %%a in ("%NODEVER%") do set /a NODE_MAJOR=%%a
 if %NODE_MAJOR% LSS 18 (
-    echo   [ERROR] Node.js 18+ required. Found %NODEVER%.
+    call :log ERROR "Node.js 18+ required, found %NODEVER%"
     pause
     exit /b 1
 )
 
 REM ==================== PORT CONFLICT CHECK ===================
-echo [3/8] Checking port availability...
+call :log INFO "[3/8] Checking port availability..."
+set "PORT_CONFLICT=0"
 netstat -ano | findstr ":8001 " | findstr "LISTENING" >nul 2>&1
 if NOT ERRORLEVEL 1 (
-    echo   [WARN] Port 8001 is already in use. Backend may already be running.
+    call :log WARN "Port 8001 is already in use"
     for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8001 " ^| findstr "LISTENING"') do (
-        echo          PID: %%p — run "taskkill /PID %%p /F" to stop it.
+        call :log WARN "  PID %%p occupying port 8001"
     )
-    choice /C YN /M "Continue anyway"
-    if ERRORLEVEL 2 exit /b 1
+    set "PORT_CONFLICT=1"
 )
 netstat -ano | findstr ":3000 " | findstr "LISTENING" >nul 2>&1
 if NOT ERRORLEVEL 1 (
-    echo   [WARN] Port 3000 is already in use. Frontend may already be running.
+    call :log WARN "Port 3000 is already in use"
     for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":3000 " ^| findstr "LISTENING"') do (
-        echo          PID: %%p — run "taskkill /PID %%p /F" to stop it.
+        call :log WARN "  PID %%p occupying port 3000"
     )
-    choice /C YN /M "Continue anyway"
-    if ERRORLEVEL 2 exit /b 1
+    set "PORT_CONFLICT=1"
 )
-echo   [OK] Ports 8001 and 3000 are available.
+if "%PORT_CONFLICT%"=="1" (
+    choice /C YN /M "Continue anyway"
+    if ERRORLEVEL 2 (
+        call :log INFO "User chose to abort due to port conflict"
+        exit /b 1
+    )
+    call :log INFO "User chose to continue despite port conflict"
+) else (
+    call :log OK "Ports 8001 and 3000 are available"
+)
 
 REM ==================== VIRTUAL ENVIRONMENT ===================
 echo.
-echo [4/8] Setting up Python virtual environment...
+call :log INFO "[4/8] Setting up Python virtual environment..."
 if not exist "%VENV%\Scripts\activate.bat" (
-    echo   Creating venv at %VENV%...
-    python -m venv "%VENV%"
+    call :log INFO "Creating venv at %VENV%..."
+    call :run "Create venv" python -m venv "%VENV%"
     if ERRORLEVEL 1 (
-        echo   [ERROR] Failed to create virtual environment.
+        call :log ERROR "Failed to create virtual environment"
+        echo          Check %LOGFILE% for details.
         pause
         exit /b 1
     )
-    echo   [OK] Virtual environment created.
+    call :log OK "Virtual environment created"
 ) else (
-    echo   [OK] Virtual environment already exists.
+    call :log OK "Virtual environment already exists"
 )
 
 REM ==================== BACKEND DEPENDENCIES ==================
-echo [5/8] Installing backend dependencies...
+call :log INFO "[5/8] Installing backend dependencies..."
 call "%VENV%\Scripts\activate.bat"
 cd /d "%BACKEND%"
 if not exist "requirements.txt" (
-    echo   [ERROR] requirements.txt not found in %BACKEND%.
+    call :log ERROR "requirements.txt not found in %BACKEND%"
     pause
     exit /b 1
 )
-pip install --quiet -r requirements.txt
+call :run "pip install" pip install --quiet -r requirements.txt
 if ERRORLEVEL 1 (
-    echo   [ERROR] pip install failed.
+    call :log ERROR "pip install failed — see log for details"
+    echo          Check %LOGFILE% for details.
     pause
     exit /b 1
 )
-echo   [OK] Backend dependencies installed.
+call :log OK "Backend dependencies installed"
 
 REM ==================== DATABASE MIGRATIONS ===================
-echo [6/8] Running database migrations...
+call :log INFO "[6/8] Running database migrations..."
 cd /d "%BACKEND%"
 if exist "alembic.ini" (
     call "%VENV%\Scripts\activate.bat"
-    alembic upgrade head > "%LOGDIR%\migration.log" 2>&1
+    call :run "alembic upgrade" alembic upgrade head
     if ERRORLEVEL 1 (
-        echo   [WARN] Migrations had issues. Check %LOGDIR%\migration.log
-        type "%LOGDIR%\migration.log"
+        call :log WARN "Migrations had issues — see log for details"
     ) else (
-        echo   [OK] Database migrations complete.
+        call :log OK "Database migrations complete"
     )
 ) else (
-    echo   [SKIP] No alembic.ini found. Skipping migrations.
+    call :log INFO "No alembic.ini found, skipping migrations"
 )
 
 REM ==================== SEED INITIAL DATA =====================
-echo [7/8] Seeding initial data...
+call :log INFO "[7/8] Seeding initial data..."
 call "%VENV%\Scripts\activate.bat"
 cd /d "%BACKEND%"
 if exist "app\seed\seed_admin.py" (
-    python -m app.seed.seed_admin > "%LOGDIR%\seed.log" 2>&1
+    call :run "seed_admin" python -m app.seed.seed_admin
     if ERRORLEVEL 1 (
-        echo   [WARN] Seed step had issues. Check %LOGDIR%\seed.log
+        call :log WARN "Seed step had issues — see log for details"
     ) else (
-        echo   [OK] Initial data seeded (admin user + RBAC permissions).
+        call :log OK "Initial data seeded (admin user + RBAC permissions)"
     )
 ) else (
-    echo   [SKIP] app\seed\seed_admin.py not found. Skipping data seeding.
+    call :log WARN "app\seed\seed_admin.py not found, skipping"
     echo          Run scripts\seed.bat manually to create admin user.
 )
 
 REM ==================== START BACKEND ========================
 echo.
-echo [8/8] Starting services...
+call :log STEP "[8/8] Starting services..."
 echo.
-echo   Starting backend on port 8001...
+call :log INFO "Starting backend on port 8001..."
 call "%VENV%\Scripts\activate.bat"
 cd /d "%BACKEND%"
-start "SREv4 Backend" /B cmd /c "uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload > %LOGDIR%\backend.log 2>&1"
+start "SREv4 Backend" /B cmd /c "uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload > "%LOGDIR%\backend.log" 2>&1"
 set "BACKEND_PID=!ERRORLEVEL!"
+call :log INFO "Backend process launched (PID: %BACKEND_PID%)"
 
 REM ---- Wait for backend to be ready (max 30 seconds) ---------
-echo   Waiting for backend to be ready...
+call :log INFO "Waiting for backend to respond..."
 set /a RETRIES=0
 :wait_backend
 timeout /t 2 /nobreak >nul 2>&1
@@ -181,58 +233,69 @@ set /a RETRIES+=1
 curl -s http://localhost:8001/health >nul 2>&1
 if ERRORLEVEL 1 (
     if %RETRIES% GEQ 15 (
-        echo   [WARN] Backend did not respond within 30 seconds.
+        call :log ERROR "Backend did not respond within 30 seconds"
         echo          Check %LOGDIR%\backend.log for errors.
+        echo          Last 20 lines of backend log:
+        echo          ---
+        powershell -Command "Get-Content '%LOGDIR%\backend.log' -Tail 20 2>nul" 2>nul
+        echo          ---
         goto start_frontend
     )
     goto wait_backend
 )
-echo   [OK] Backend is running and healthy (http://localhost:8001).
+call :log OK "Backend is running and healthy (http://localhost:8001)"
 
 REM ==================== INSTALL FRONTEND DEPS =================
 :start_frontend
 cd /d "%FRONTEND%"
 if not exist "package.json" (
-    echo   [ERROR] package.json not found in %FRONTEND%.
+    call :log ERROR "package.json not found in %FRONTEND%"
     pause
     exit /b 1
 )
 if not exist "node_modules" (
-    echo   Installing frontend dependencies...
-    call npm install > "%LOGDIR%\frontend-install.log" 2>&1
+    call :log INFO "Installing frontend dependencies..."
+    call :run "npm install" npm install
     if ERRORLEVEL 1 (
-        echo   [ERROR] npm install failed. Check %LOGDIR%\frontend-install.log
+        call :log ERROR "npm install failed — see log for details"
+        echo          Check %LOGFILE% for details.
         pause
         exit /b 1
     )
-    echo   [OK] Frontend dependencies installed.
+    call :log OK "Frontend dependencies installed"
 ) else (
-    echo   [OK] Frontend dependencies already installed.
+    call :log OK "Frontend dependencies already installed"
 )
 
 REM ==================== START FRONTEND ========================
-echo   Starting frontend on port 3000...
-start "SREv4 Frontend" /B cmd /c "npm run dev > %LOGDIR%\frontend.log 2>&1"
+call :log INFO "Starting frontend on port 3000..."
+start "SREv4 Frontend" /B cmd /c "npm run dev > "%LOGDIR%\frontend.log" 2>&1"
 
 REM ---- Wait for frontend to be ready (max 30 seconds) --------
 set /a RETRIES=0
-echo   Waiting for frontend to be ready...
+call :log INFO "Waiting for frontend to respond..."
 :wait_frontend
 timeout /t 2 /nobreak >nul 2>&1
 set /a RETRIES+=1
 curl -s http://localhost:3000 >nul 2>&1
 if ERRORLEVEL 1 (
     if %RETRIES% GEQ 15 (
-        echo   [WARN] Frontend did not respond within 30 seconds.
+        call :log ERROR "Frontend did not respond within 30 seconds"
         echo          Check %LOGDIR%\frontend.log for errors.
+        echo          Last 20 lines of frontend log:
+        echo          ---
+        powershell -Command "Get-Content '%LOGDIR%\frontend.log' -Tail 20 2>nul" 2>nul
+        echo          ---
         goto finish
     )
     goto wait_frontend
 )
-echo   [OK] Frontend is running (http://localhost:3000).
+call :log OK "Frontend is running (http://localhost:3000)"
 
-REM ==================== OPEN BROWSER ==========================
+REM ==================== SUMMARY ===============================
 :finish
+call :log STEP "Startup complete"
+
 echo.
 echo ================================================
 echo   SREv4 is ready!
@@ -241,13 +304,28 @@ echo.
 echo   Backend:    http://localhost:8001
 echo   Frontend:   http://localhost:3000
 echo   API Docs:   http://localhost:8001/docs
-echo   Logs:       %LOGDIR%
+echo.
+echo   Logs:       %LOGFILE%
+echo               %LOGDIR%\backend.log
+echo               %LOGDIR%\frontend.log
 echo.
 echo   Press Ctrl+C in the service windows to stop.
-echo   Or run scripts/stop.bat to kill all services.
+echo   Or run scripts\stop.bat to kill all services.
 echo.
-start http://localhost:3000
 
+REM --- Write summary to log ---
+echo. >> "%LOGFILE%"
+echo ============================================================ >> "%LOGFILE%"
+echo  Startup Summary >> "%LOGFILE%"
+echo ============================================================ >> "%LOGFILE%"
+echo   Backend:    http://localhost:8001 >> "%LOGFILE%"
+echo   Frontend:   http://localhost:3000 >> "%LOGFILE%"
+echo   API Docs:   http://localhost:8001/docs >> "%LOGFILE%"
+echo   Backend log:   %LOGDIR%\backend.log >> "%LOGFILE%"
+echo   Frontend log:  %LOGDIR%\frontend.log >> "%LOGFILE%"
+echo ============================================================ >> "%LOGFILE%"
+
+start http://localhost:3000
 echo   Opening browser...
 echo.
 pause
