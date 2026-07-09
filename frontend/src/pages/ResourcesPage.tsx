@@ -210,7 +210,7 @@ function getColumns(type: string): Column<Resource>[] {
       {
         key: 'cpu',
         title: 'CPU',
-        render: (_, r) => <span className="text-sm">{r.metadata_?.cpu_cores ?? '-'}</span>,
+        render: (_, r) => <span className="text-sm">{r.metadata_?.cpu_cores ?? '-'} 核</span>,
       },
       {
         key: 'memory',
@@ -221,9 +221,24 @@ function getColumns(type: string): Column<Resource>[] {
         },
       },
       {
+        key: 'os',
+        title: '操作系统',
+        render: (_, r) => <span className="text-xs text-gray-600">{r.metadata_?.os_type as string || '-'}</span>,
+      },
+      {
         key: 'host_name',
         title: '所在主机',
         render: (_, r) => <span className="text-xs text-gray-600">{r.metadata_?.host as string || '-'}</span>,
+      },
+      {
+        key: 'disk',
+        title: '磁盘',
+        render: (_, r) => <span>{r.metadata_?.disk_count ?? '-'} 块</span>,
+      },
+      {
+        key: 'mac',
+        title: 'MAC',
+        render: (_, r) => <span className="font-mono text-xs text-gray-500">{(r.metadata_?.mac_address as string) || '-'}</span>,
       },
     )
   }
@@ -249,6 +264,11 @@ function getColumns(type: string): Column<Resource>[] {
         },
       },
       {
+        key: 'model',
+        title: '型号',
+        render: (_, r) => <span className="text-xs text-gray-600">{(r.metadata_?.model as string) || '-'}</span>,
+      },
+      {
         key: 'esxi',
         title: 'ESXi 版本',
         render: (_, r) => <span className="text-xs text-gray-600">{r.metadata_?.esxi_version as string || '-'}</span>,
@@ -263,6 +283,11 @@ function getColumns(type: string): Column<Resource>[] {
 
   if (type === 'datastore') {
     base.push(
+      {
+        key: 'type',
+        title: '类型',
+        render: (_, r) => <span className="text-gray-600">{(r.metadata_?.type as string) || '-'}</span>,
+      },
       {
         key: 'capacity',
         title: '总容量',
@@ -292,11 +317,6 @@ function getColumns(type: string): Column<Resource>[] {
             </div>
           )
         },
-      },
-      {
-        key: 'ds_type',
-        title: '类型',
-        render: (_, r) => <span className="text-xs text-gray-600">{r.metadata_?.type as string || '-'}</span>,
       },
     )
   }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, RefreshCw, Server, Monitor, HardDrive, Search, Loader2, MapPin, Calendar, Zap, GitMerge, Info, Database,
+  ArrowLeft, RefreshCw, Server, Monitor, HardDrive, Search, Loader2, MapPin, Calendar, Zap, Info,
 } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -24,21 +24,41 @@ const platformTypeLabel: Record<string, string> = {
   kvm: 'KVM',
 }
 
-const vmStatusBadge: Record<string, 'green' | 'red' | 'gray' | 'yellow'> = {
-  running: 'green', stopped: 'gray', error: 'red', suspended: 'yellow',
+const statusBadge: Record<string, 'green' | 'red' | 'gray' | 'yellow'> = {
+  running: 'green', stopped: 'gray', error: 'red', suspended: 'yellow', normal: 'green',
 }
-const vmStatusLabel: Record<string, string> = {
-  running: '运行中', stopped: '已停止', error: '异常', suspended: '已挂起',
+const statusLabel: Record<string, string> = {
+  running: '运行中', stopped: '已停止', error: '异常', suspended: '已挂起', normal: '正常',
 }
 
 const PAGE_SIZE = 20
-
 type TabKey = 'vms' | 'hosts' | 'datastores'
 
 const TAB_CONFIG: Record<TabKey, { label: string; assetType: string; icon: typeof Monitor }> = {
   vms: { label: '虚拟机', assetType: 'vm', icon: Monitor },
   hosts: { label: '宿主机', assetType: 'host', icon: Server },
   datastores: { label: '数据存储', assetType: 'datastore', icon: HardDrive },
+}
+
+function formatMB(mb: unknown): string {
+  if (typeof mb !== 'number' || !mb) return '-'
+  return mb >= 1024 ? `${(mb / 1024).toFixed(0)} GB` : `${mb} MB`
+}
+
+function UsageBar({ percent }: { percent: number }) {
+  return (
+    <div className="min-w-[80px]">
+      <div className="flex justify-between text-xs mb-1">
+        <span className={percent > 80 ? 'text-red-600 font-medium' : 'text-gray-600'}>{percent}%</span>
+      </div>
+      <div className="h-1.5 w-full rounded-full bg-gray-200">
+        <div
+          className={cn('h-1.5 rounded-full', percent > 80 ? 'bg-red-500' : percent > 60 ? 'bg-yellow-500' : 'bg-green-500')}
+          style={{ width: `${Math.min(percent, 100)}%` }}
+        />
+      </div>
+    </div>
+  )
 }
 
 export default function PlatformDetailPage() {
@@ -77,16 +97,10 @@ export default function PlatformDetailPage() {
     },
   })
 
-  const testMutation = useMutation({
-    mutationFn: () => testPlatformConnection(platformId),
-  })
+  const testMutation = useMutation({ mutationFn: () => testPlatformConnection(platformId) })
 
-  if (platformLoading) {
-    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary-600" /></div>
-  }
-  if (platformError || !platform) {
-    return <div className="flex h-64 items-center justify-center text-red-600">{(platformError as Error)?.message ?? '平台不存在'}</div>
-  }
+  if (platformLoading) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary-600" /></div>
+  if (platformError || !platform) return <div className="flex h-64 items-center justify-center text-red-600">{(platformError as Error)?.message ?? '平台不存在'}</div>
 
   const handleTabChange = (key: string) => {
     setActiveTab(key as TabKey)
@@ -94,8 +108,8 @@ export default function PlatformDetailPage() {
     setSearchQuery('')
   }
 
-  const columns = getColumns(activeTab)
   const totalPages = Math.ceil((resourceData?.total ?? 0) / PAGE_SIZE)
+  const columns = getColumns(activeTab)
 
   return (
     <div className="space-y-6">
@@ -129,7 +143,7 @@ export default function PlatformDetailPage() {
         </div>
       )}
 
-      {/* Platform info cards */}
+      {/* Platform info */}
       <div className="grid grid-cols-3 gap-4">
         <Card className="flex items-center gap-3">
           <div className="rounded-xl bg-blue-50 p-3"><Server className="h-5 w-5 text-blue-600" /></div>
@@ -188,20 +202,9 @@ export default function PlatformDetailPage() {
         </div>
 
         <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-          <Table<Asset>
-            columns={columns}
-            data={resourceData?.items ?? []}
-            rowKey={(row) => String(row.id)}
-            loading={resourceLoading}
-          />
+          <Table columns={columns} data={resourceData?.items ?? []} rowKey={(r) => String(r.id)} loading={resourceLoading} />
           {totalPages > 1 && (
-            <Pagination
-              page={page}
-              pages={totalPages}
-              total={resourceData?.total ?? 0}
-              pageSize={PAGE_SIZE}
-              onPageChange={setPage}
-            />
+            <Pagination page={page} pages={totalPages} total={resourceData?.total ?? 0} pageSize={PAGE_SIZE} onPageChange={setPage} />
           )}
         </div>
       </div>
@@ -209,35 +212,147 @@ export default function PlatformDetailPage() {
   )
 }
 
+// ─── Column definitions per tab ───────────────────────────
+
 function getColumns(tab: TabKey): Column<Asset>[] {
-  if (tab === 'vms') {
-    return [
-      { key: 'name', title: 'VM 名称', render: (row) => <span className="font-medium text-gray-900">{row.name}</span> },
-      { key: 'status', title: '状态', render: (row) => <Badge variant={vmStatusBadge[row.status] ?? 'gray'}>{vmStatusLabel[row.status] ?? row.status}</Badge> },
-      { key: 'cpu', title: 'CPU', render: (row) => <span>{row.cpu ?? '-'} 核</span> },
-      { key: 'memory', title: '内存', render: (row) => <span>{row.memory ?? '-'} GB</span> },
-      { key: 'ip_address', title: 'IP 地址', render: (row) => <span className="font-mono">{row.ip_address ?? '-'}</span> },
-      { key: 'host_name', title: '宿主机', render: (row) => <span className="text-gray-600">{row.host_name ?? '-'}</span> },
-      { key: 'os', title: '操作系统', render: (row) => <span className="text-gray-600">{row.os ?? '-'}</span> },
-    ]
-  }
-
-  if (tab === 'hosts') {
-    return [
-      { key: 'name', title: '主机名', render: (row) => <span className="font-medium text-gray-900">{row.name}</span> },
-      { key: 'status', title: '状态', render: (row) => <Badge variant={vmStatusBadge[row.status] ?? 'gray'}>{vmStatusLabel[row.status] ?? row.status}</Badge> },
-      { key: 'ip_address', title: 'IP 地址', render: (row) => <span className="font-mono">{row.ip_address ?? '-'}</span> },
-      { key: 'cpu', title: 'CPU 核数', render: (row) => <span>{row.cpu ?? '-'}</span> },
-      { key: 'memory', title: '内存', render: (row) => <span>{row.memory ?? '-'} GB</span> },
-      { key: 'os', title: '系统', render: (row) => <span className="text-gray-600">{row.os ?? '-'}</span> },
-    ]
-  }
-
-  // datastores
-  return [
-    { key: 'name', title: '存储名称', render: (row) => <span className="font-medium text-gray-900">{row.name}</span> },
-    { key: 'status', title: '状态', render: (row) => <Badge variant={vmStatusBadge[row.status] ?? 'gray'}>{vmStatusLabel[row.status] ?? row.status}</Badge> },
-    { key: 'ip_address', title: '挂载路径', render: (row) => <span className="font-mono text-xs">{row.ip_address ?? '-'}</span> },
-    { key: 'host_name', title: '类型', render: (row) => <span className="text-gray-600">{row.host_name ?? '-'}</span> },
-  ]
+  if (tab === 'vms') return vmColumns
+  if (tab === 'hosts') return hostColumns
+  return datastoreColumns
 }
+
+const vmColumns: Column<Asset>[] = [
+  {
+    key: 'name',
+    title: '名称',
+    render: (r) => (
+      <div>
+        <p className="text-sm font-medium text-gray-900">{r.name}</p>
+        {r.metadata_?.os_type && <p className="text-xs text-gray-500">{r.metadata_.os_type as string}</p>}
+      </div>
+    ),
+  },
+  {
+    key: 'status',
+    title: '状态',
+    render: (r) => <Badge variant={statusBadge[r.status] ?? 'gray'}>{statusLabel[r.status] ?? r.status}</Badge>,
+  },
+  {
+    key: 'cpu',
+    title: 'CPU',
+    render: (r) => <span>{r.metadata_?.cpu_cores ?? r.cpu ?? '-'} 核</span>,
+  },
+  {
+    key: 'memory',
+    title: '内存',
+    render: (r) => <span>{formatMB(r.metadata_?.memory_mb ?? r.memory)}</span>,
+  },
+  {
+    key: 'ip',
+    title: 'IP 地址',
+    render: (r) => <span className="font-mono text-sm">{r.ip_address || '-'}</span>,
+  },
+  {
+    key: 'host',
+    title: '所在主机',
+    render: (r) => <span className="text-xs text-gray-600">{(r.metadata_?.host as string) || r.host_name || '-'}</span>,
+  },
+  {
+    key: 'disk',
+    title: '磁盘',
+    render: (r) => <span>{r.metadata_?.disk_count ?? '-'} 块</span>,
+  },
+  {
+    key: 'datastore',
+    title: '存储',
+    render: (r) => <span className="text-xs text-gray-600">{(r.metadata_?.datastore as string) || '-'}</span>,
+  },
+  {
+    key: 'mac',
+    title: 'MAC',
+    render: (r) => <span className="font-mono text-xs text-gray-500">{(r.metadata_?.mac_address as string) || '-'}</span>,
+  },
+]
+
+const hostColumns: Column<Asset>[] = [
+  {
+    key: 'name',
+    title: '主机名',
+    render: (r) => (
+      <div>
+        <p className="text-sm font-medium text-gray-900">{r.name}</p>
+        {r.metadata_?.esxi_version && <p className="text-xs text-gray-500">{r.metadata_.esxi_version as string}</p>}
+      </div>
+    ),
+  },
+  {
+    key: 'status',
+    title: '状态',
+    render: (r) => <Badge variant={statusBadge[r.status] ?? 'gray'}>{statusLabel[r.status] ?? r.status}</Badge>,
+  },
+  {
+    key: 'ip',
+    title: 'IP 地址',
+    render: (r) => <span className="font-mono text-sm">{r.ip_address || '-'}</span>,
+  },
+  {
+    key: 'cpu',
+    title: 'CPU 核数',
+    render: (r) => <span>{r.metadata_?.cpu_cores ?? '-'}</span>,
+  },
+  {
+    key: 'memory',
+    title: '内存',
+    render: (r) => <span>{formatMB(r.metadata_?.memory_mb)}</span>,
+  },
+  {
+    key: 'model',
+    title: '型号',
+    render: (r) => <span className="text-gray-600">{(r.metadata_?.model as string) || '-'}</span>,
+  },
+  {
+    key: 'vm_count',
+    title: '虚拟机数',
+    render: (r) => <span className="font-medium">{r.metadata_?.vm_count ?? '-'}</span>,
+  },
+]
+
+const datastoreColumns: Column<Asset>[] = [
+  {
+    key: 'name',
+    title: '存储名称',
+    render: (r) => <span className="font-medium text-gray-900">{r.name}</span>,
+  },
+  {
+    key: 'status',
+    title: '状态',
+    render: (r) => <Badge variant={statusBadge[r.status] ?? 'gray'}>{statusLabel[r.status] ?? r.status}</Badge>,
+  },
+  {
+    key: 'type',
+    title: '类型',
+    render: (r) => <span className="text-gray-600">{(r.metadata_?.type as string) || '-'}</span>,
+  },
+  {
+    key: 'capacity',
+    title: '总容量',
+    render: (r) => <span>{r.metadata_?.capacity_gb ? `${r.metadata_.capacity_gb} GB` : '-'}</span>,
+  },
+  {
+    key: 'used',
+    title: '已使用',
+    render: (r) => <span>{r.metadata_?.used_gb ? `${r.metadata_.used_gb} GB` : '-'}</span>,
+  },
+  {
+    key: 'usage',
+    title: '使用率',
+    render: (r) => {
+      const pct = (r.metadata_?.usage_percent as number) ?? 0
+      return <UsageBar percent={pct} />
+    },
+  },
+  {
+    key: 'url',
+    title: '路径',
+    render: (r) => <span className="font-mono text-xs text-gray-500 truncate max-w-[200px] block">{(r.metadata_?.url as string) || '-'}</span>,
+  },
+]
