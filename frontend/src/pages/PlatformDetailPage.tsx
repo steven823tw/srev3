@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
@@ -25,7 +25,7 @@ const platformTypeLabel: Record<string, string> = {
 }
 
 const statusBadge: Record<string, 'green' | 'red' | 'gray' | 'yellow'> = {
-  running: 'green', stopped: 'gray', error: 'red', suspended: 'yellow', normal: 'green',
+  running: 'green', stopped: 'red', error: 'red', suspended: 'yellow', normal: 'green',
 }
 const statusLabel: Record<string, string> = {
   running: '运行中', stopped: '已停止', error: '异常', suspended: '已挂起', normal: '正常',
@@ -96,6 +96,13 @@ export default function PlatformDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['platform-resources', platformId] })
     },
   })
+
+  // Auto-sync on page load for real-time data
+  useEffect(() => {
+    if (platformId && !syncMutation.isPending) {
+      syncMutation.mutate()
+    }
+  }, [platformId])
 
   const testMutation = useMutation({ mutationFn: () => testPlatformConnection(platformId) })
 

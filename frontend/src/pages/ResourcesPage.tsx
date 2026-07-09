@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useState, useEffect, useRef } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Server, HardDrive, Database, Monitor, Search, RefreshCw, Loader2 } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -60,6 +60,18 @@ export default function ResourcesPage() {
   const [activeType, setActiveType] = useState<string>('all')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const queryClient = useQueryClient()
+  const syncDone = useRef(false)
+
+  // Auto-sync all platforms on first load for real-time data
+  useEffect(() => {
+    if (syncDone.current) return
+    syncDone.current = true
+    httpClient.post('/platforms/sync-all').catch(() => {}).finally(() => {
+      queryClient.invalidateQueries({ queryKey: ['resources'] })
+      queryClient.invalidateQueries({ queryKey: ['resource-stats'] })
+    })
+  }, [])
 
   // Stats
   const { data: stats } = useQuery({
