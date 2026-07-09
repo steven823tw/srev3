@@ -24,11 +24,24 @@ const platformTypeLabel: Record<string, string> = {
   kvm: 'KVM',
 }
 
-const statusBadge: Record<string, 'green' | 'red' | 'gray' | 'yellow'> = {
-  running: 'green', stopped: 'red', error: 'red', suspended: 'yellow', normal: 'green',
+const STATUS_COLORS: Record<string, string> = {
+  running: 'bg-green-100 text-green-700',
+  stopped: 'bg-red-100 text-red-700',
+  error: 'bg-red-100 text-red-700',
+  suspended: 'bg-yellow-100 text-yellow-700',
+  normal: 'bg-green-100 text-green-700',
+  unknown: 'bg-gray-100 text-gray-600',
 }
-const statusLabel: Record<string, string> = {
-  running: '运行中', stopped: '已停止', error: '异常', suspended: '已挂起', normal: '正常',
+const STATUS_LABELS: Record<string, string> = {
+  running: '运行中', stopped: '已停止', error: '异常', suspended: '已挂起', normal: '正常', unknown: '未知',
+}
+
+function StatusBadge({ status }: { status: string }) {
+  return (
+    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${STATUS_COLORS[status] ?? STATUS_COLORS.unknown}`}>
+      {STATUS_LABELS[status] ?? status}
+    </span>
+  )
 }
 
 const PAGE_SIZE = 20
@@ -241,7 +254,7 @@ const vmColumns: Column<Asset>[] = [
   {
     key: 'status',
     title: '状态',
-    render: (r) => <Badge variant={statusBadge[r.status] ?? 'gray'}>{statusLabel[r.status] ?? r.status}</Badge>,
+    render: (r) => <StatusBadge status={r.status} />,
   },
   {
     key: 'cpu',
@@ -328,7 +341,7 @@ const hostColumns: Column<Asset>[] = [
   {
     key: 'status',
     title: '状态',
-    render: (r) => <Badge variant={statusBadge[r.status] ?? 'gray'}>{statusLabel[r.status] ?? r.status}</Badge>,
+    render: (r) => <StatusBadge status={r.status} />,
   },
   {
     key: 'ip',
@@ -385,7 +398,7 @@ const datastoreColumns: Column<Asset>[] = [
   {
     key: 'status',
     title: '状态',
-    render: (r) => <Badge variant={statusBadge[r.status] ?? 'gray'}>{statusLabel[r.status] ?? r.status}</Badge>,
+    render: (r) => <StatusBadge status={r.status} />,
   },
   {
     key: 'type',

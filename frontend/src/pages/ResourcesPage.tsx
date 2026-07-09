@@ -46,12 +46,15 @@ const TYPE_TABS = [
   { key: 'cluster', label: '集群', icon: Database },
 ] as const
 
-const STATUS_MAP: Record<string, { label: string; variant: 'green' | 'red' | 'gray' | 'yellow' }> = {
-  running: { label: '运行中', variant: 'green' },
-  stopped: { label: '已停止', variant: 'red' },
-  error: { label: '错误', variant: 'red' },
-  normal: { label: '正常', variant: 'green' },
-  unknown: { label: '未知', variant: 'gray' },
+const STATUS_COLORS: Record<string, string> = {
+  running: 'bg-green-100 text-green-700',
+  stopped: 'bg-red-100 text-red-700',
+  error: 'bg-red-100 text-red-700',
+  normal: 'bg-green-100 text-green-700',
+  unknown: 'bg-gray-100 text-gray-600',
+}
+const STATUS_LABELS: Record<string, string> = {
+  running: '运行中', stopped: '已停止', error: '错误', normal: '正常', unknown: '未知',
 }
 
 const PAGE_SIZE = 20
@@ -203,8 +206,9 @@ function getColumns(type: string): Column<Resource>[] {
       key: 'status',
       title: '状态',
       render: (_, r) => {
-        const cfg = STATUS_MAP[r.status] ?? STATUS_MAP.unknown
-        return <Badge variant={cfg.variant}>{cfg.label}</Badge>
+        const color = STATUS_COLORS[r.status] ?? STATUS_COLORS.unknown
+        const label = STATUS_LABELS[r.status] ?? r.status
+        return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${color}`}>{label}</span>
       },
     },
   ]
