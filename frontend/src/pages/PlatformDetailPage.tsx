@@ -375,10 +375,6 @@ const hostColumns: Column<Asset>[] = [
     render: (r) => <span className="text-gray-600">{(r.metadata_?.model as string) || '-'}</span>,
   },
 ]
-    title: '虚拟机数',
-    render: (r) => <span className="font-medium">{r.metadata_?.vm_count ?? '-'}</span>,
-  },
-]
 
 const datastoreColumns: Column<Asset>[] = [
   {
