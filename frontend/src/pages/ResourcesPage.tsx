@@ -193,7 +193,7 @@ function getColumns(type: string): Column<Resource>[] {
     {
       key: 'name',
       title: '名称',
-      render: (_, r) => (
+      render: (r) => (
         <div>
           <p className="text-sm font-medium text-gray-900">{r.name}</p>
           {r.hostname && r.hostname !== r.name && (
@@ -205,7 +205,7 @@ function getColumns(type: string): Column<Resource>[] {
     {
       key: 'status',
       title: '状态',
-      render: (_, r) => {
+      render: (r) => {
         const color = STATUS_COLORS[r.status] ?? STATUS_COLORS.unknown
         const label = STATUS_LABELS[r.status] ?? r.status
         return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${color}`}>{label}</span>
@@ -217,7 +217,7 @@ function getColumns(type: string): Column<Resource>[] {
     base.push({
       key: 'ip_address',
       title: 'IP 地址',
-      render: (_, r) => <span className="font-mono text-sm">{r.ip_address || '-'}</span>,
+      render: (r) => <span className="font-mono text-sm">{r.ip_address || '-'}</span>,
     })
   }
 
@@ -226,12 +226,12 @@ function getColumns(type: string): Column<Resource>[] {
       {
         key: 'cpu',
         title: 'CPU',
-        render: (_, r) => <span className="text-sm">{r.metadata_?.cpu_cores ?? '-'} 核</span>,
+        render: (r) => <span className="text-sm">{r.metadata_?.cpu_cores ?? '-'} 核</span>,
       },
       {
         key: 'memory',
         title: '内存',
-        render: (_, r) => {
+        render: (r) => {
           const mb = r.metadata_?.memory_mb as number | undefined
           return <span className="text-sm">{mb ? `${(mb / 1024).toFixed(0)} GB` : '-'}</span>
         },
@@ -239,22 +239,22 @@ function getColumns(type: string): Column<Resource>[] {
       {
         key: 'os',
         title: '操作系统',
-        render: (_, r) => <span className="text-xs text-gray-600">{r.metadata_?.os_type as string || '-'}</span>,
+        render: (r) => <span className="text-xs text-gray-600">{r.metadata_?.os_type as string || '-'}</span>,
       },
       {
         key: 'host_name',
         title: '所在主机',
-        render: (_, r) => <span className="text-xs text-gray-600">{r.metadata_?.host as string || '-'}</span>,
+        render: (r) => <span className="text-xs text-gray-600">{r.metadata_?.host as string || '-'}</span>,
       },
       {
         key: 'disk',
         title: '磁盘',
-        render: (_, r) => <span>{r.metadata_?.disk_count ?? '-'} 块</span>,
+        render: (r) => <span>{r.metadata_?.disk_count ?? '-'} 块</span>,
       },
       {
         key: 'mac',
         title: 'MAC',
-        render: (_, r) => <span className="font-mono text-xs text-gray-500">{(r.metadata_?.mac_address as string) || '-'}</span>,
+        render: (r) => <span className="font-mono text-xs text-gray-500">{(r.metadata_?.mac_address as string) || '-'}</span>,
       },
     )
   }
@@ -264,12 +264,12 @@ function getColumns(type: string): Column<Resource>[] {
       {
         key: 'ip_address',
         title: 'IP 地址',
-        render: (_, r) => <span className="font-mono text-sm">{r.ip_address || '-'}</span>,
+        render: (r) => <span className="font-mono text-sm">{r.ip_address || '-'}</span>,
       },
       {
         key: 'cpu',
         title: 'CPU',
-        render: (_, r) => {
+        render: (r) => {
           const cores = r.metadata_?.cpu_cores
           const pct = r.metadata_?.cpu_usage_pct
           return (
@@ -283,7 +283,7 @@ function getColumns(type: string): Column<Resource>[] {
       {
         key: 'memory',
         title: '内存',
-        render: (_, r) => {
+        render: (r) => {
           const total = r.metadata_?.memory_mb as number | undefined
           const used = r.metadata_?.mem_used_mb as number | undefined
           const pct = r.metadata_?.mem_usage_pct
@@ -298,17 +298,17 @@ function getColumns(type: string): Column<Resource>[] {
       {
         key: 'vm_count',
         title: '虚拟机数',
-        render: (_, r) => <span className="text-sm font-medium">{r.metadata_?.vm_count ?? '-'}</span>,
+        render: (r) => <span className="text-sm font-medium">{r.metadata_?.vm_count ?? '-'}</span>,
       },
       {
         key: 'esxi',
         title: '版本',
-        render: (_, r) => <span className="text-xs text-gray-600">{r.metadata_?.esxi_version as string || '-'}</span>,
+        render: (r) => <span className="text-xs text-gray-600">{r.metadata_?.esxi_version as string || '-'}</span>,
       },
       {
         key: 'model',
         title: '型号',
-        render: (_, r) => <span className="text-xs text-gray-600">{(r.metadata_?.model as string) || '-'}</span>,
+        render: (r) => <span className="text-xs text-gray-600">{(r.metadata_?.model as string) || '-'}</span>,
       },
     )
   }
@@ -318,22 +318,22 @@ function getColumns(type: string): Column<Resource>[] {
       {
         key: 'type',
         title: '类型',
-        render: (_, r) => <span className="text-gray-600">{(r.metadata_?.type as string) || '-'}</span>,
+        render: (r) => <span className="text-gray-600">{(r.metadata_?.type as string) || '-'}</span>,
       },
       {
         key: 'capacity',
         title: '总容量',
-        render: (_, r) => <span className="text-sm">{r.metadata_?.capacity_gb ? `${r.metadata_.capacity_gb} GB` : '-'}</span>,
+        render: (r) => <span className="text-sm">{r.metadata_?.capacity_gb ? `${r.metadata_.capacity_gb} GB` : '-'}</span>,
       },
       {
         key: 'used',
         title: '已使用',
-        render: (_, r) => <span className="text-sm">{r.metadata_?.used_gb ? `${r.metadata_.used_gb} GB` : '-'}</span>,
+        render: (r) => <span className="text-sm">{r.metadata_?.used_gb ? `${r.metadata_.used_gb} GB` : '-'}</span>,
       },
       {
         key: 'usage',
         title: '使用率',
-        render: (_, r) => {
+        render: (r) => {
           const pct = (r.metadata_?.usage_percent as number) ?? 0
           return (
             <div className="min-w-[100px]">
@@ -358,7 +358,7 @@ function getColumns(type: string): Column<Resource>[] {
       {
         key: 'ip_address',
         title: 'IP 地址',
-        render: (_, r) => <span className="font-mono text-sm">{r.ip_address || '-'}</span>,
+        render: (r) => <span className="font-mono text-sm">{r.ip_address || '-'}</span>,
       },
     )
   }
@@ -368,7 +368,7 @@ function getColumns(type: string): Column<Resource>[] {
     base.push({
       key: 'asset_type',
       title: '类型',
-      render: (_, r) => {
+      render: (r) => {
         const labels: Record<string, string> = { vm: '虚拟机', host: '宿主机', datastore: '存储', cluster: '集群' }
         return <Badge variant="gray">{labels[r.asset_type] ?? r.asset_type}</Badge>
       },
@@ -378,7 +378,7 @@ function getColumns(type: string): Column<Resource>[] {
   base.push({
     key: 'platform',
     title: '平台',
-    render: (_, r) => <span className="text-sm text-gray-600">{r.platform}</span>,
+    render: (r) => <span className="text-sm text-gray-600">{r.platform}</span>,
   })
 
   return base
