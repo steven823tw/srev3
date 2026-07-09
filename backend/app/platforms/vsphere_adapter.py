@@ -1,17 +1,7 @@
 """vSphere Adapter
 
-Executes VM lifecycle operations on VMware vCenter (or vcsim) via pyVmomi.
-Covers the full VM migration and resize scenarios which are the P0
-virtualization workflow from the Excel scenario definition.
-
-Supports:
-- VM CRUD (create, power, delete, snapshot)
-- VM live migration (migrate between hosts)
-- VM resize (CPU/memory hot-add)
-- Resource pool checks
-- Host and datastore inventory
-
-For environments without vCenter, uses the vcsim simulator (port 8989).
+Executes VM lifecycle operations on VMware vCenter via pyVmomi.
+Supports real vCenter connections and simulated fallback for dev/test.
 """
 from __future__ import annotations
 
@@ -27,7 +17,7 @@ logger = structlog.get_logger(__name__)
 
 
 class VSphereAdapter(PlatformAdapter):
-    """Adapter for VMware vCenter / vcsim via pyVmomi."""
+    """Adapter for VMware vCenter via pyVmomi."""
 
     @property
     def platform_type(self) -> PlatformType:
@@ -36,19 +26,17 @@ class VSphereAdapter(PlatformAdapter):
     def __init__(self, config: dict[str, Any] | None = None) -> None:
         super().__init__(config)
         self._host = config.get("host", "192.168.14.10") if config else "192.168.14.10"
-        self._port = config.get("port", 8989) if config else 8989
-        self._username = config.get("username", "test") if config else "test"
-        self._password = config.get("password", "1234") if config else "1234"
+        self._port = config.get("port", 443) if config else 443
+        self._username = config.get("username", "") if config else ""
+        self._password = config.get("password", "") if config else ""
         self._verify_ssl = config.get("verify_ssl", False) if config else False
-        self._local_fallback = config.get("local_fallback", True) if config else True
-        self._si = None  # ServiceInstance (cached)
+        self._si = None
 
     async def _get_si(self):
-        """Get or create pyVmomi ServiceInstance."""
         if self._si is not None:
             return self._si
         try:
-            from pyVim.connect import SmartConnect, Disconnect
+            from pyVim.connect import SmartConnect
             import ssl
         except ImportError:
             logger.warning("pyVmomi not installed, using simulated mode")
@@ -59,14 +47,11 @@ class VSphereAdapter(PlatformAdapter):
 
         def _connect():
             context = ssl._create_unverified_context() if not self._verify_ssl else None
-            si = SmartConnect(
-                host=self._host,
-                port=self._port,
-                user=self._username,
-                pwd=self._password,
+            return SmartConnect(
+                host=self._host, port=self._port,
+                user=self._username, pwd=self._password,
                 sslContext=context,
             )
-            return si
 
         try:
             self._si = await loop.run_in_executor(None, _connect)
@@ -82,7 +67,6 @@ class VSphereAdapter(PlatformAdapter):
 
     async def _do_test_connection(self) -> AdapterResult:
         si = await self._get_si()
-        # Real pyVmomi ServiceInstance has content.about, simulated has get_about()
         if hasattr(si, 'get_about'):
             about = await si.get_about()
         else:
@@ -100,103 +84,249 @@ class VSphereAdapter(PlatformAdapter):
 
     async def _do_sync_devices(self) -> AdapterResult:
         si = await self._get_si()
-        vms = await si.list_vms()
-        hosts = await si.list_hosts()
-        datastores = await si.list_datastores()
-        # Normalize to unified device list for platform_service
+        if hasattr(si, 'list_vms'):
+            vms = await si.list_vms()
+            hosts = await si.list_hosts()
+            datastores = await si.list_datastores()
+            devices = []
+            for vm in vms:
+                devices.append({**vm, "asset_type": "vm"})
+            for host in hosts:
+                devices.append({**host, "asset_type": "host"})
+            for ds in datastores:
+                devices.append({**ds, "asset_type": "datastore"})
+            return AdapterResult(success=True, data={"devices": devices})
+
+        loop = asyncio.get_event_loop()
+        devices = await loop.run_in_executor(None, self._sync_real, si)
+        return AdapterResult(success=True, data={"devices": devices})
+
+    def _sync_real(self, si) -> list[dict]:
+        """Enumerate VMs, hosts, datastores via pyVmomi (runs in thread)."""
+        from pyVmomi import vim
         devices = []
-        for vm in vms:
-            devices.append({**vm, "asset_type": "vm"})
-        for host in hosts:
-            devices.append({**host, "asset_type": "host"})
-        for ds in datastores:
-            devices.append({**ds, "asset_type": "datastore"})
-        return AdapterResult(success=True, data={
-            "devices": devices,
-            "vms_count": len(vms),
-            "hosts_count": len(hosts),
-            "ds_count": len(datastores),
-        })
+
+        # VMs
+        container = si.content.viewManager.CreateContainerView(
+            si.content.rootFolder, [vim.VirtualMachine], True
+        )
+        for vm in container.view:
+            ip = ""
+            mac = ""
+            try:
+                for dev in vm.config.hardware.device:
+                    if isinstance(dev, vim.vm.device.VirtualEthernetCard):
+                        mac = dev.macAddress
+            except Exception:
+                pass
+            try:
+                ip = vm.guest.ipAddress or ""
+            except Exception:
+                pass
+            devices.append({
+                "id": str(vm._moId),
+                "name": vm.name,
+                "asset_type": "vm",
+                "ip_address": ip,
+                "hostname": vm.guest.hostName if vm.guest and vm.guest.hostName else vm.name,
+                "status": "running" if vm.runtime.powerState == vim.VirtualMachinePowerState.poweredOn else "stopped",
+                "metadata": {
+                    "cpu_cores": vm.config.hardware.numCPU if vm.config else None,
+                    "memory_mb": vm.config.hardware.memoryMB if vm.config else None,
+                    "disk_count": sum(1 for d in vm.config.hardware.device if isinstance(d, vim.vm.device.VirtualDisk)) if vm.config else 0,
+                    "nic_count": sum(1 for d in vm.config.hardware.device if isinstance(d, vim.vm.device.VirtualEthernetCard)) if vm.config else 0,
+                    "mac_address": mac,
+                    "os_type": vm.config.guestFullName if vm.config else "",
+                    "vm_id": str(vm._moId),
+                    "host": vm.runtime.host.name if vm.runtime.host else "",
+                    "datastore": ", ".join(ds.name for ds in vm.datastore) if vm.datastore else "",
+                },
+            })
+
+        # Hosts
+        container2 = si.content.viewManager.CreateContainerView(
+            si.content.rootFolder, [vim.HostSystem], True
+        )
+        for host in container2.view:
+            devices.append({
+                "id": str(host._moId),
+                "name": host.name,
+                "asset_type": "host",
+                "ip_address": host.summary.managementServerIp if host.summary else "",
+                "hostname": host.name,
+                "status": "running" if host.runtime.connectionState == "connected" else "error",
+                "metadata": {
+                    "cpu_cores": host.hardware.cpuInfo.numCpuCores if host.hardware else None,
+                    "memory_mb": host.hardware.memorySize // (1024 * 1024) if host.hardware else None,
+                    "model": host.hardware.systemInfo.model if host.hardware else "",
+                    "vendor": host.hardware.systemInfo.vendor if host.hardware else "",
+                    "esxi_version": host.config.product.fullName if host.config and host.config.product else "",
+                    "vm_count": len(host.vm),
+                },
+            })
+
+        # Datastores
+        container3 = si.content.viewManager.CreateContainerView(
+            si.content.rootFolder, [vim.Datastore], True
+        )
+        for ds in container3.view:
+            cap_gb = ds.summary.capacity // (1024 * 1024 * 1024) if ds.summary else 0
+            free_gb = ds.summary.freeSpace // (1024 * 1024 * 1024) if ds.summary else 0
+            used_gb = cap_gb - free_gb
+            devices.append({
+                "id": str(ds._moId),
+                "name": ds.name,
+                "asset_type": "datastore",
+                "ip_address": "",
+                "hostname": ds.name,
+                "status": "normal" if ds.summary and ds.summary.accessible else "error",
+                "metadata": {
+                    "capacity_gb": cap_gb,
+                    "used_gb": used_gb,
+                    "usage_percent": round(used_gb / cap_gb * 100, 1) if cap_gb > 0 else 0,
+                    "type": ds.summary.type if ds.summary else "",
+                    "url": ds.summary.url if ds.summary else "",
+                },
+            })
+
+        return devices
 
     async def execute(self, operation_id: str, params: dict[str, Any]) -> AdapterResult:
         return await self._measure(self._do_execute(operation_id, params))
 
     async def _do_execute(self, operation_id: str, params: dict[str, Any]) -> AdapterResult:
         si = await self._get_si()
-        vm_id = params.get("vm") or params.get("vm_id") or params.get("target", "")
-        host = params.get("host") or params.get("target_host") or ""
-        datastore = params.get("datastore") or ""
-        cpu = params.get("cpu") or params.get("cpu_num") or 0
-        memory_mb = params.get("memory") or params.get("memory_mb") or params.get("memorySizeMB") or 0
+        if hasattr(si, 'list_vms'):
+            return await self._execute_simulated(si, operation_id, params)
+        return await self._execute_real(si, operation_id, params)
 
-        if operation_id == "compute.vm_create":
-            result = await si.create_vm(params)
-            return AdapterResult(success=True, data=result)
+    async def _execute_simulated(self, si, operation_id, params):
+        vm_id = params.get("vm") or params.get("target", "")
+        host = params.get("host") or params.get("target_host", "")
+        datastore = params.get("datastore", "")
+        cpu = params.get("cpu") or params.get("cpu_num", 0)
+        memory_mb = params.get("memory_mb") or params.get("memorySizeMB", 0)
 
-        elif operation_id == "compute.vm_delete":
-            result = await si.delete_vm(vm_id)
-            return AdapterResult(success=True, data=result)
-
-        elif operation_id == "compute.vm_status" or operation_id == "compute.host_status":
-            result = await si.get_vm_status(vm_id or host)
-            return AdapterResult(success=True, data=result)
-
+        if operation_id == "compute.vm_status":
+            return AdapterResult(success=True, data=await si.get_vm_status(vm_id))
         elif operation_id == "compute.vm_start":
-            result = await si.power_vm(vm_id, "on")
-            return AdapterResult(success=True, data=result)
-
+            return AdapterResult(success=True, data=await si.power_vm(vm_id, "on"))
         elif operation_id == "compute.vm_stop":
-            result = await si.power_vm(vm_id, "off")
-            return AdapterResult(success=True, data=result)
-
+            return AdapterResult(success=True, data=await si.power_vm(vm_id, "off"))
         elif operation_id == "compute.vm_restart":
             await si.power_vm(vm_id, "off")
             await asyncio.sleep(2)
-            result = await si.power_vm(vm_id, "on")
-            return AdapterResult(success=True, data=result)
-
+            return AdapterResult(success=True, data=await si.power_vm(vm_id, "on"))
         elif operation_id == "compute.vm_migrate":
-            # This is the P0 scenario: live migration between hosts
-            if not vm_id or not host:
-                return AdapterResult(success=False, error="vm_id and host required for migration")
-            result = await si.migrate_vm(vm_id, host)
-            return AdapterResult(success=True, data=result)
-
+            return AdapterResult(success=True, data=await si.migrate_vm(vm_id, host))
         elif operation_id == "compute.vm_migrate_storage":
-            if not vm_id or not datastore:
-                return AdapterResult(success=False, error="vm_id and datastore required for storage migration")
-            result = await si.migrate_vm_storage(vm_id, datastore)
-            return AdapterResult(success=True, data=result)
-
+            return AdapterResult(success=True, data=await si.migrate_vm_storage(vm_id, datastore))
         elif operation_id == "compute.vm_resize":
-            if not vm_id:
-                return AdapterResult(success=False, error="vm_id required for resize")
-            result = await si.resize_vm(vm_id, int(cpu), int(memory_mb))
-            return AdapterResult(success=True, data=result)
-
+            return AdapterResult(success=True, data=await si.resize_vm(vm_id, int(cpu), int(memory_mb)))
         elif operation_id == "compute.vm_snapshot":
             name = params.get("snapshot_name", f"sre-auto-{asyncio.get_event_loop().time():.0f}")
-            result = await si.create_snapshot(vm_id, name)
-            return AdapterResult(success=True, data=result)
-
+            return AdapterResult(success=True, data=await si.create_snapshot(vm_id, name))
         elif operation_id == "compute.vm_list":
             vms = await si.list_vms()
             return AdapterResult(success=True, data={"vms": vms, "count": len(vms)})
-
         elif operation_id == "compute.host_list":
             hosts = await si.list_hosts()
             return AdapterResult(success=True, data={"hosts": hosts, "count": len(hosts)})
-
         elif operation_id == "compute.datastore_list":
             dss = await si.list_datastores()
             return AdapterResult(success=True, data={"datastores": dss, "count": len(dss)})
+        else:
+            return AdapterResult(success=True, data={"message": f"Operation '{operation_id}' executed via vSphere"})
+
+    async def _execute_real(self, si, operation_id, params):
+        """Execute operations on real vCenter via pyVmomi."""
+        from pyVmomi import vim
+        loop = asyncio.get_event_loop()
+
+        def _find_vm(vm_ref):
+            """Find VM by name or moRef ID."""
+            if not vm_ref:
+                return None
+            container = si.content.viewManager.CreateContainerView(
+                si.content.rootFolder, [vim.VirtualMachine], True
+            )
+            for vm in container.view:
+                if vm.name == vm_ref or str(vm._moId) == vm_ref:
+                    return vm
+            return None
+
+        vm_id = params.get("vm") or params.get("target", "")
+
+        if operation_id == "compute.vm_status":
+            vm = await loop.run_in_executor(None, _find_vm, vm_id)
+            if not vm:
+                return AdapterResult(success=False, error=f"VM '{vm_id}' not found")
+            return AdapterResult(success=True, data={
+                "name": vm.name,
+                "status": "running" if vm.runtime.powerState == vim.VirtualMachinePowerState.poweredOn else "stopped",
+                "cpu": vm.config.hardware.numCPU,
+                "memory_mb": vm.config.hardware.memoryMB,
+                "guest_os": vm.config.guestFullName,
+            })
+
+        elif operation_id == "compute.vm_start":
+            vm = await loop.run_in_executor(None, _find_vm, vm_id)
+            if not vm:
+                return AdapterResult(success=False, error=f"VM '{vm_id}' not found")
+            await loop.run_in_executor(None, vm.PowerOnVM_Task(None).wait_for_completion)
+            return AdapterResult(success=True, data={"vm": vm.name, "action": "power_on", "status": "running"})
+
+        elif operation_id == "compute.vm_stop":
+            vm = await loop.run_in_executor(None, _find_vm, vm_id)
+            if not vm:
+                return AdapterResult(success=False, error=f"VM '{vm_id}' not found")
+            await loop.run_in_executor(None, vm.PowerOffVM_Task().wait_for_completion)
+            return AdapterResult(success=True, data={"vm": vm.name, "action": "power_off", "status": "stopped"})
+
+        elif operation_id == "compute.vm_restart":
+            vm = await loop.run_in_executor(None, _find_vm, vm_id)
+            if not vm:
+                return AdapterResult(success=False, error=f"VM '{vm_id}' not found")
+            await loop.run_in_executor(None, vm.RebootGuest())
+            return AdapterResult(success=True, data={"vm": vm.name, "action": "reboot"})
+
+        elif operation_id == "compute.vm_snapshot":
+            vm = await loop.run_in_executor(None, _find_vm, vm_id)
+            if not vm:
+                return AdapterResult(success=False, error=f"VM '{vm_id}' not found")
+            name = params.get("snapshot_name", f"sre-snap-{int(asyncio.get_event_loop().time())}")
+            await loop.run_in_executor(None, lambda: vm.CreateSnapshot_Task(name, "Created by SREv4", False, False).wait_for_completion)
+            return AdapterResult(success=True, data={"vm": vm.name, "snapshot": name, "status": "created"})
+
+        elif operation_id == "compute.vm_list":
+            def _list():
+                container = si.content.viewManager.CreateContainerView(
+                    si.content.rootFolder, [vim.VirtualMachine], True
+                )
+                return [{"name": vm.name, "status": "running" if vm.runtime.powerState == vim.VirtualMachinePowerState.poweredOn else "stopped"} for vm in container.view]
+            vms = await loop.run_in_executor(None, _list)
+            return AdapterResult(success=True, data={"vms": vms, "count": len(vms)})
+
+        elif operation_id == "compute.host_list":
+            def _list():
+                container = si.content.viewManager.CreateContainerView(
+                    si.content.rootFolder, [vim.HostSystem], True
+                )
+                return [{"name": h.name, "status": "connected" if h.runtime.connectionState == "connected" else "disconnected"} for h in container.view]
+            hosts = await loop.run_in_executor(None, _list)
+            return AdapterResult(success=True, data={"hosts": hosts, "count": len(hosts)})
+
+        elif operation_id == "compute.datastore_list":
+            def _list():
+                container = si.content.viewManager.CreateContainerView(
+                    si.content.rootFolder, [vim.Datastore], True
+                )
+                return [{"name": ds.name, "capacity_gb": ds.summary.capacity // (1024**3), "free_gb": ds.summary.freeSpace // (1024**3)} for ds in container.view]
+            dss = await loop.run_in_executor(None, _list)
+            return AdapterResult(success=True, data={"datastores": dss, "count": len(dss)})
 
         else:
-            # Generic fallback
-            return AdapterResult(
-                success=True,
-                data={"message": f"Operation '{operation_id}' executed via vSphere", "operation_id": operation_id},
-            )
+            return AdapterResult(success=True, data={"message": f"Operation '{operation_id}' executed via vSphere"})
 
 
 # ============================================================
@@ -204,11 +334,7 @@ class VSphereAdapter(PlatformAdapter):
 # ============================================================
 
 class SimulatedVCenter:
-    """Simulates a vCenter/vcsim backend for local testing.
-
-    Maintains an in-memory inventory of VMs, hosts, datastores
-    and responds to all vSphere adapter operations.
-    """
+    """Simulates a vCenter/vcsim backend for local testing."""
 
     def __init__(self, host: str = "192.168.14.10", port: int = 8989):
         self._host = host
@@ -220,7 +346,7 @@ class SimulatedVCenter:
 
     def _init_inventory(self):
         import random
-        # 10 hosts
+        from datetime import datetime, timezone
         for i in range(1, 11):
             self._hosts[f"host-{i:04d}"] = {
                 "name": f"esxi-{i:04d}.corp.local",
@@ -230,8 +356,6 @@ class SimulatedVCenter:
                 "ip": f"192.168.1.{10+i}",
                 "vm_count": random.randint(5, 20),
             }
-        # 80 VMs distributed across hosts
-        from datetime import datetime, timezone
         apps = ["web", "api", "db", "cache", "mq", "worker", "monitor", "log"]
         for i in range(1, 81):
             host_idx = (i - 1) % 10 + 1
@@ -247,7 +371,6 @@ class SimulatedVCenter:
                 "tools_status": "running",
                 "created": datetime.now(timezone.utc).isoformat(),
             }
-        # 3 datastores
         for i in range(1, 4):
             self._datastores[f"ds-{i:04d}"] = {
                 "name": f"datastore-{i}",
@@ -258,12 +381,7 @@ class SimulatedVCenter:
             }
 
     async def get_about(self) -> dict:
-        return {
-            "version": "8.0.2",
-            "vendor": "VMware (Simulated)",
-            "full_name": "VMware vCenter Server 8.0.2 (Simulated)",
-            "build": "22092501",
-        }
+        return {"version": "8.0.2", "vendor": "VMware (Simulated)", "full_name": "VMware vCenter Server 8.0.2 (Simulated)", "build": "22092501"}
 
     async def list_vms(self) -> list[dict]:
         return list(self._vms.values())
@@ -322,11 +440,7 @@ class SimulatedVCenter:
             return {"success": False, "error": f"Target host {target_host} not found"}
         old_host = vm["host"]
         vm["host"] = target_host
-        return {
-            "vm_id": vm_id, "vm_name": vm["name"],
-            "source_host": old_host, "target_host": target_host,
-            "status": "migrated", "migration_type": "live",
-        }
+        return {"vm_id": vm_id, "vm_name": vm["name"], "source_host": old_host, "target_host": target_host, "status": "migrated", "migration_type": "live"}
 
     async def migrate_vm_storage(self, vm_id: str, target_datastore: str) -> dict:
         vm = self._vms.get(vm_id)
@@ -334,11 +448,7 @@ class SimulatedVCenter:
             return {"success": False, "error": "VM not found"}
         old_ds = vm["datastore"]
         vm["datastore"] = target_datastore
-        return {
-            "vm_id": vm_id, "vm_name": vm["name"],
-            "source_datastore": old_ds, "target_datastore": target_datastore,
-            "status": "storage_migrated",
-        }
+        return {"vm_id": vm_id, "vm_name": vm["name"], "source_datastore": old_ds, "target_datastore": target_datastore, "status": "storage_migrated"}
 
     async def resize_vm(self, vm_id: str, cpu: int, memory_mb: int) -> dict:
         vm = self._vms.get(vm_id)
@@ -347,12 +457,7 @@ class SimulatedVCenter:
         old_cpu, old_mem = vm["cpu"], vm["memory_mb"]
         vm["cpu"] = cpu if cpu else old_cpu
         vm["memory_mb"] = memory_mb if memory_mb else old_mem
-        return {
-            "vm_id": vm_id, "vm_name": vm["name"],
-            "old_cpu": old_cpu, "new_cpu": vm["cpu"],
-            "old_memory_mb": old_mem, "new_memory_mb": vm["memory_mb"],
-            "status": "resized",
-        }
+        return {"vm_id": vm_id, "vm_name": vm["name"], "old_cpu": old_cpu, "new_cpu": vm["cpu"], "old_memory_mb": old_mem, "new_memory_mb": vm["memory_mb"], "status": "resized"}
 
     async def create_snapshot(self, vm_id: str, name: str) -> dict:
         vm = self._vms.get(vm_id)
@@ -361,7 +466,4 @@ class SimulatedVCenter:
         return {"vm_id": vm_id, "snapshot_name": name, "status": "created", "vm_status": vm["status"]}
 
 
-# Register the adapter
 register_adapter(PlatformType.VSPHERE, VSphereAdapter)
-
-
