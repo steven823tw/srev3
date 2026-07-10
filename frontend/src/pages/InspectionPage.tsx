@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Play, Filter, Clock, Ticket, TrendingUp, Loader2, ChevronRight,
-  CheckCircle, XCircle, AlertTriangle, RefreshCw, Wrench,
+  CheckCircle, XCircle, AlertTriangle, RefreshCw, Wrench, X,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -99,6 +99,7 @@ export default function InspectionPage() {
   const [resultFilters, setResultFilters] = useState<{ status?: string; platform?: string }>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [drillDownStatus, setDrillDownStatus] = useState<string | null>(null);
+  const [runResult, setRunResult] = useState<{ success: boolean; message: string } | null>(null);
 
   // Effective status filter: drill-down takes priority
   const effectiveStatus = drillDownStatus ?? resultFilters.status;
@@ -134,14 +135,24 @@ export default function InspectionPage() {
 
   const runMutation = useMutation({
     mutationFn: () => runInspection(selectedPlatforms, selectedCategories, selectedScope),
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       setShowRunModal(false);
       setSelectedPlatforms([]);
       setSelectedCategories([]);
       setSelectedScope("all");
+      setRunResult({
+        success: true,
+        message: `巡检完成 — 共 ${data?.total_checks ?? 0} 项检查，通过 ${data?.passed ?? 0}，警告 ${data?.warnings ?? 0}，严重 ${data?.criticals ?? 0}，错误 ${data?.errors ?? 0}`,
+      });
       queryClient.invalidateQueries({ queryKey: ["inspection-results"] });
       queryClient.invalidateQueries({ queryKey: ["inspection-health"] });
       queryClient.invalidateQueries({ queryKey: ["inspection-tickets"] });
+      // Auto-switch to results tab
+      setActiveTab("results");
+      setDrillDownStatus(null);
+    },
+    onError: (err: Error) => {
+      setRunResult({ success: false, message: `巡检失败: ${err.message}` });
     },
   });
 
@@ -163,11 +174,29 @@ export default function InspectionPage() {
           <h1 className="text-2xl font-bold text-gray-900">巡检管理</h1>
           <p className="mt-1 text-sm text-gray-500">查看平台健康状态、运行巡检、管理修复工单</p>
         </div>
-        <Button onClick={() => setShowRunModal(true)} size="lg" className="px-6">
+        <Button onClick={() => setShowRunModal(true)} size="lg" className="px-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold">
           <Play className="h-5 w-5 mr-2" />
           运行巡检
         </Button>
       </div>
+
+      {/* Run result notification */}
+      {runResult && (
+        <div className={cn(
+          "rounded-lg border px-4 py-3 flex items-center justify-between",
+          runResult.success ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200",
+        )}>
+          <div className="flex items-center gap-2">
+            {runResult.success ? <CheckCircle className="h-5 w-5 text-green-600" /> : <XCircle className="h-5 w-5 text-red-600" />}
+            <span className={cn("text-sm font-medium", runResult.success ? "text-green-700" : "text-red-700")}>
+              {runResult.message}
+            </span>
+          </div>
+          <button onClick={() => setRunResult(null)} className="text-gray-400 hover:text-gray-600">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Running indicator */}
       {runMutation.isPending && (
@@ -387,8 +416,9 @@ export default function InspectionPage() {
           {/* Actions */}
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" onClick={() => setShowRunModal(false)}>取消</Button>
-            <Button onClick={() => runMutation.mutate()} disabled={runMutation.isPending}>
-              {runMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Play className="h-4 w-4 mr-1" />}
+            <Button onClick={() => runMutation.mutate()} disabled={runMutation.isPending}
+              className="px-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+              {runMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Play className="h-4 w-4 mr-2" />}
               开始巡检
             </Button>
           </div>

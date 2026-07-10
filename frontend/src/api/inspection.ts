@@ -60,7 +60,12 @@ export async function getInspectionResults(
 ): Promise<PaginatedResponse<CheckResult>> {
   const params: Record<string, unknown> = { ...filters };
   if (runId) params.run_id = runId;
-  const raw = await httpClient.get<CheckResult[]>("/inspection/results", params);
+  const raw: any = await httpClient.get("/inspection/results", { params });
+  // Backend returns {items: [...], total: N, page, page_size}
+  if (raw?.items) {
+    return { items: raw.items, total: raw.total ?? raw.items.length };
+  }
+  // Fallback for array response
   const items = Array.isArray(raw) ? raw : [];
   return { items, total: items.length };
 }
