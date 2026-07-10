@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import {
   Play, Filter, Clock, Ticket, Loader2, CheckCircle, XCircle, AlertTriangle, RefreshCw, X, Zap, Download, Trash2,
 } from "lucide-react";
@@ -107,6 +108,7 @@ function HealthScoreCircle({ score, size = 140 }: { score: number; size?: number
 
 export default function InspectionPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("results");
   const [showRunModal, setShowRunModal] = useState(false);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
@@ -263,6 +265,13 @@ export default function InspectionPage() {
             className="px-4 py-2.5 text-sm"
           >
             <Download className="h-4 w-4 mr-1" />HTML
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => navigate('/inspection/history')}
+            className="px-4 py-2.5 text-sm"
+          >
+            <Clock className="h-4 w-4 mr-1" />历史记录
           </Button>
         </div>
       </div>

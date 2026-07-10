@@ -11,6 +11,7 @@ const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
 const PlatformsPage = lazy(() => import('@/pages/PlatformsPage'))
 const PlatformDetailPage = lazy(() => import('@/pages/PlatformDetailPage'))
 const InspectionPage = lazy(() => import('@/pages/InspectionPage'))
+const InspectionHistoryPage = lazy(() => import('@/pages/InspectionHistoryPage'))
 const ResourcesPage = lazy(() => import('@/pages/ResourcesPage'))
 const OperationsPage = lazy(() => import('@/pages/OperationsPage'))
 const MigrationPage = lazy(() => import('@/pages/MigrationPage'))
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/platforms" element={<Page><PlatformsPage /></Page>} />
         <Route path="/platforms/:id" element={<Page><PlatformDetailPage /></Page>} />
         <Route path="/inspection" element={<Page><InspectionPage /></Page>} />
+        <Route path="/inspection/history" element={<Page><InspectionHistoryPage /></Page>} />
         <Route path="/resources" element={<Page><ResourcesPage /></Page>} />
         <Route path="/operations" element={<Page><OperationsPage /></Page>} />
         <Route path="/migration" element={<Page><MigrationPage /></Page>} />
