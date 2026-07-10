@@ -289,7 +289,7 @@ export default function InspectionPage() {
       </div>
 
       {/* Per-group counting */}
-      {Object.keys(groupCounts).length > 0 && (
+      {Object.keys(platformStats).length > 0 && (
         <Card>
           <h3 className="mb-3 text-sm font-medium text-gray-500">平台统计</h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
