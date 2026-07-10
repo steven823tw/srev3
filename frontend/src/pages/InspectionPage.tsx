@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Play, Filter, Clock, Ticket, TrendingUp, Loader2, ChevronRight,
-  CheckCircle, XCircle, AlertTriangle, RefreshCw, Wrench, X,
+  Play, Filter, Clock, Ticket, Loader2, CheckCircle, XCircle, AlertTriangle, RefreshCw, X,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -17,11 +16,11 @@ import {
   getHealthScore, runInspection, getInspectionResults,
   getCheckUnits, getInspectionTickets,
 } from "@/api/inspection";
-import type { HealthScore, CheckUnit, CheckResult, InspectionRun } from "@/types";
+import type { HealthScore, CheckUnit, CheckResult } from "@/types";
 import type { PaginatedResponse } from "@/api/inspection";
 import { cn } from "@/utils/cn";
 
-// ─── Platform & Category options ─────────────────────────────
+// ─── Options ─────────────────────────────────────────────────
 
 const PLATFORM_OPTIONS = [
   { label: "FusionCompute", value: "fusioncompute" },
@@ -37,7 +36,6 @@ const CATEGORY_OPTIONS = [
   { label: "可用性", value: "availability" },
   { label: "安全合规", value: "security" },
   { label: "资源利用", value: "resource" },
-  { label: "性能", value: "performance" },
 ];
 
 const SCOPE_OPTIONS = [
@@ -45,7 +43,14 @@ const SCOPE_OPTIONS = [
   { label: "单个平台", value: "platform" },
 ];
 
-// ─── Status colors ───────────────────────────────────────────
+const DATE_FILTER_OPTIONS = [
+  { label: "最新一次", value: "latest" },
+  { label: "今天", value: "today" },
+  { label: "最近一周", value: "week" },
+  { label: "全部", value: "all" },
+];
+
+// ─── Colors ──────────────────────────────────────────────────
 
 const RESULT_COLORS: Record<string, string> = {
   pass: "bg-green-100 text-green-700",
@@ -96,13 +101,25 @@ export default function InspectionPage() {
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedScope, setSelectedScope] = useState("all");
-  const [resultFilters, setResultFilters] = useState<{ status?: string; platform?: string }>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [drillDownStatus, setDrillDownStatus] = useState<string | null>(null);
+  const [dateFilter, setDateFilter] = useState("latest");
   const [runResult, setRunResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
 
-  // Effective status filter: drill-down takes priority
-  const effectiveStatus = drillDownStatus ?? resultFilters.status;
+  // Compute date filter params
+  const getDateParams = () => {
+    const now = new Date();
+    if (dateFilter === "today") {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      return { created_after: start };
+    }
+    if (dateFilter === "week") {
+      const start = new Date(now.getTime() - 7 * 86400000).toISOString();
+      return { created_after: start };
+    }
+    return {};
+  };
 
   // ─── Queries ────────────────────────────────────────────────
 
@@ -112,12 +129,12 @@ export default function InspectionPage() {
   });
 
   const { data: resultsData, isLoading: resultsLoading } = useQuery({
-    queryKey: ["inspection-results", currentPage, effectiveStatus, resultFilters.platform],
+    queryKey: ["inspection-results", currentPage, drillDownStatus, dateFilter],
     queryFn: () => getInspectionResults(undefined, {
-      status: effectiveStatus,
-      platform: resultFilters.platform,
-      limit: 20,
-      offset: (currentPage - 1) * 20,
+      status: drillDownStatus ?? undefined,
+      limit: 50,
+      offset: (currentPage - 1) * 50,
+      ...getDateParams(),
     }),
   });
 
@@ -135,30 +152,36 @@ export default function InspectionPage() {
 
   const runMutation = useMutation({
     mutationFn: () => runInspection(selectedPlatforms, selectedCategories, selectedScope),
+    onMutate: () => {
+      setIsRunning(true);
+      setRunResult(null);
+    },
     onSuccess: (data: any) => {
+      setIsRunning(false);
       setShowRunModal(false);
       setSelectedPlatforms([]);
       setSelectedCategories([]);
       setSelectedScope("all");
       setRunResult({
         success: true,
-        message: `巡检完成 — 共 ${data?.total_checks ?? 0} 项检查，通过 ${data?.passed ?? 0}，警告 ${data?.warnings ?? 0}，严重 ${data?.criticals ?? 0}，错误 ${data?.errors ?? 0}`,
+        message: `巡检完成 — 共 ${data?.total_checks ?? 0} 项，通过 ${data?.passed ?? 0}，警告 ${data?.warnings ?? 0}，严重 ${data?.criticals ?? 0}，错误 ${data?.errors ?? 0}，健康分 ${data?.health_score ?? 0}`,
       });
       queryClient.invalidateQueries({ queryKey: ["inspection-results"] });
       queryClient.invalidateQueries({ queryKey: ["inspection-health"] });
       queryClient.invalidateQueries({ queryKey: ["inspection-tickets"] });
-      // Auto-switch to results tab
       setActiveTab("results");
       setDrillDownStatus(null);
+      setDateFilter("latest");
     },
     onError: (err: Error) => {
+      setIsRunning(false);
       setRunResult({ success: false, message: `巡检失败: ${err.message}` });
     },
   });
 
   const results = resultsData?.items ?? [];
   const tickets = ticketsData?.items ?? [];
-  const totalPages = Math.ceil((resultsData?.total ?? 0) / 20);
+  const totalPages = Math.ceil((resultsData?.total ?? 0) / 50);
 
   if (healthLoading) {
     return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>;
@@ -168,48 +191,55 @@ export default function InspectionPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header with Run Button */}
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">巡检管理</h1>
-          <p className="mt-1 text-sm text-gray-500">查看平台健康状态、运行巡检、管理修复工单</p>
+          <p className="mt-1 text-sm text-gray-500">平台健康巡检、问题发现、工单修复</p>
         </div>
-        <Button onClick={() => setShowRunModal(true)} size="lg" className="px-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold">
-          <Play className="h-5 w-5 mr-2" />
-          运行巡检
+        <Button
+          onClick={() => setShowRunModal(true)}
+          disabled={isRunning}
+          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base rounded-lg shadow-sm"
+        >
+          {isRunning ? (
+            <><Loader2 className="h-5 w-5 mr-2 animate-spin" />巡检中...</>
+          ) : (
+            <><Play className="h-5 w-5 mr-2" />运行巡检</>
+          )}
         </Button>
       </div>
 
-      {/* Run result notification */}
+      {/* Running banner */}
+      {isRunning && (
+        <div className="rounded-lg bg-blue-50 border border-blue-300 px-5 py-4 flex items-center gap-3 shadow-sm">
+          <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+          <div>
+            <p className="text-base font-semibold text-blue-800">巡检运行中...</p>
+            <p className="text-sm text-blue-600">正在采集 FC/vSphere 数据并分析，约需 30 秒</p>
+          </div>
+        </div>
+      )}
+
+      {/* Result notification */}
       {runResult && (
         <div className={cn(
-          "rounded-lg border px-4 py-3 flex items-center justify-between",
-          runResult.success ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200",
+          "rounded-lg border px-5 py-4 flex items-center justify-between shadow-sm",
+          runResult.success ? "bg-green-50 border-green-300" : "bg-red-50 border-red-300",
         )}>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             {runResult.success ? <CheckCircle className="h-5 w-5 text-green-600" /> : <XCircle className="h-5 w-5 text-red-600" />}
-            <span className={cn("text-sm font-medium", runResult.success ? "text-green-700" : "text-red-700")}>
+            <span className={cn("text-sm font-medium", runResult.success ? "text-green-800" : "text-red-800")}>
               {runResult.message}
             </span>
           </div>
-          <button onClick={() => setRunResult(null)} className="text-gray-400 hover:text-gray-600">
+          <button onClick={() => setRunResult(null)} className="text-gray-400 hover:text-gray-600 p-1">
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      {/* Running indicator */}
-      {runMutation.isPending && (
-        <div className="rounded-lg bg-blue-50 border border-blue-200 px-4 py-3 flex items-center gap-3">
-          <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
-          <div>
-            <p className="text-sm font-medium text-blue-700">巡检运行中...</p>
-            <p className="text-xs text-blue-500">正在采集数据并分析，请耐心等待（约30秒）</p>
-          </div>
-        </div>
-      )}
-
-      {/* Health Score + Summary Cards */}
+      {/* Health Score + Summary */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="flex flex-col items-center justify-center gap-4">
           <h3 className="text-sm font-medium text-gray-500">健康评分</h3>
@@ -224,51 +254,31 @@ export default function InspectionPage() {
         <Card className="lg:col-span-2">
           <h3 className="mb-4 text-sm font-medium text-gray-500">巡检概览</h3>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <button
-              onClick={() => { setDrillDownStatus(drillDownStatus === "pass" ? null : "pass"); setActiveTab("results"); }}
-              className={cn("rounded-lg p-3 text-center transition-all hover:shadow-md", drillDownStatus === "pass" ? "ring-2 ring-green-500" : "")}
-            >
-              <div className="flex items-center justify-center gap-1">
-                <CheckCircle className="h-4 w-4 text-green-600" />
-                <p className="text-2xl font-bold text-green-700">{h?.passed ?? 0}</p>
-              </div>
+            <button onClick={() => { setDrillDownStatus(drillDownStatus === "pass" ? null : "pass"); setCurrentPage(1); setActiveTab("results"); }}
+              className={cn("rounded-lg p-3 text-center transition-all hover:shadow-md cursor-pointer", drillDownStatus === "pass" ? "ring-2 ring-green-500 bg-green-50" : "bg-green-50/50")}>
+              <div className="flex items-center justify-center gap-1"><CheckCircle className="h-4 w-4 text-green-600" /><p className="text-2xl font-bold text-green-700">{h?.passed ?? 0}</p></div>
               <p className="mt-1 text-xs text-green-600">通过</p>
             </button>
-            <button
-              onClick={() => { setDrillDownStatus(drillDownStatus === "warning" ? null : "warning"); setActiveTab("results"); }}
-              className={cn("rounded-lg p-3 text-center transition-all hover:shadow-md", drillDownStatus === "warning" ? "ring-2 ring-yellow-500" : "")}
-            >
-              <div className="flex items-center justify-center gap-1">
-                <AlertTriangle className="h-4 w-4 text-yellow-600" />
-                <p className="text-2xl font-bold text-yellow-700">{h?.warnings ?? 0}</p>
-              </div>
+            <button onClick={() => { setDrillDownStatus(drillDownStatus === "warning" ? null : "warning"); setCurrentPage(1); setActiveTab("results"); }}
+              className={cn("rounded-lg p-3 text-center transition-all hover:shadow-md cursor-pointer", drillDownStatus === "warning" ? "ring-2 ring-yellow-500 bg-yellow-50" : "bg-yellow-50/50")}>
+              <div className="flex items-center justify-center gap-1"><AlertTriangle className="h-4 w-4 text-yellow-600" /><p className="text-2xl font-bold text-yellow-700">{h?.warnings ?? 0}</p></div>
               <p className="mt-1 text-xs text-yellow-600">警告</p>
             </button>
-            <button
-              onClick={() => { setDrillDownStatus(drillDownStatus === "critical" ? null : "critical"); setActiveTab("results"); }}
-              className={cn("rounded-lg p-3 text-center transition-all hover:shadow-md", drillDownStatus === "critical" ? "ring-2 ring-red-500" : "")}
-            >
-              <div className="flex items-center justify-center gap-1">
-                <XCircle className="h-4 w-4 text-red-600" />
-                <p className="text-2xl font-bold text-red-700">{h?.criticals ?? 0}</p>
-              </div>
+            <button onClick={() => { setDrillDownStatus(drillDownStatus === "critical" ? null : "critical"); setCurrentPage(1); setActiveTab("results"); }}
+              className={cn("rounded-lg p-3 text-center transition-all hover:shadow-md cursor-pointer", drillDownStatus === "critical" ? "ring-2 ring-red-500 bg-red-50" : "bg-red-50/50")}>
+              <div className="flex items-center justify-center gap-1"><XCircle className="h-4 w-4 text-red-600" /><p className="text-2xl font-bold text-red-700">{h?.criticals ?? 0}</p></div>
               <p className="mt-1 text-xs text-red-600">严重</p>
             </button>
-            <button
-              onClick={() => { setDrillDownStatus(drillDownStatus === "error" ? null : "error"); setActiveTab("results"); }}
-              className={cn("rounded-lg p-3 text-center transition-all hover:shadow-md", drillDownStatus === "error" ? "ring-2 ring-red-500" : "")}
-            >
-              <div className="flex items-center justify-center gap-1">
-                <XCircle className="h-4 w-4 text-red-600" />
-                <p className="text-2xl font-bold text-red-700">{h?.errors ?? 0}</p>
-              </div>
+            <button onClick={() => { setDrillDownStatus(drillDownStatus === "error" ? null : "error"); setCurrentPage(1); setActiveTab("results"); }}
+              className={cn("rounded-lg p-3 text-center transition-all hover:shadow-md cursor-pointer", drillDownStatus === "error" ? "ring-2 ring-red-500 bg-red-50" : "bg-red-50/50")}>
+              <div className="flex items-center justify-center gap-1"><XCircle className="h-4 w-4 text-red-600" /><p className="text-2xl font-bold text-red-700">{h?.errors ?? 0}</p></div>
               <p className="mt-1 text-xs text-red-600">错误</p>
             </button>
           </div>
           {drillDownStatus && (
             <div className="mt-3 flex items-center gap-2">
               <span className="text-xs text-gray-500">筛选: {RESULT_LABELS[drillDownStatus]}</span>
-              <button onClick={() => setDrillDownStatus(null)} className="text-xs text-primary-600 hover:underline">清除</button>
+              <button onClick={() => { setDrillDownStatus(null); setCurrentPage(1); }} className="text-xs text-primary-600 hover:underline">清除筛选</button>
             </div>
           )}
         </Card>
@@ -290,12 +300,13 @@ export default function InspectionPage() {
         {/* Results Tab */}
         {activeTab === "results" && (
           <div className="space-y-4">
+            {/* Filters */}
             <div className="flex items-center gap-3">
               <Filter className="h-4 w-4 text-gray-400" />
               <select
                 className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm"
-                value={resultFilters.status ?? ""}
-                onChange={(e) => { setResultFilters((f) => ({ ...f, status: e.target.value || undefined })); setCurrentPage(1); setDrillDownStatus(null); }}
+                value={drillDownStatus ?? ""}
+                onChange={(e) => { setDrillDownStatus(e.target.value || null); setCurrentPage(1); }}
               >
                 <option value="">全部状态</option>
                 <option value="pass">通过</option>
@@ -303,11 +314,22 @@ export default function InspectionPage() {
                 <option value="critical">严重</option>
                 <option value="error">错误</option>
               </select>
+              <select
+                className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm"
+                value={dateFilter}
+                onChange={(e) => { setDateFilter(e.target.value); setCurrentPage(1); }}
+              >
+                {DATE_FILTER_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+              <span className="text-sm text-gray-500">共 {resultsData?.total ?? 0} 条</span>
               <Button variant="secondary" size="sm" onClick={() => queryClient.invalidateQueries({ queryKey: ["inspection-results"] })}>
                 <RefreshCw className="h-3.5 w-3.5" />
-                刷新
               </Button>
             </div>
+
+            {/* Results table */}
             {results.length === 0 ? (
               <EmptyState icon={CheckCircle} title="暂无巡检结果" description='点击右上角"运行巡检"开始' />
             ) : (
@@ -346,42 +368,31 @@ export default function InspectionPage() {
         )}
       </div>
 
-      {/* Run Inspection Modal */}
+      {/* Run Modal */}
       <Modal isOpen={showRunModal} onClose={() => setShowRunModal(false)} title="运行巡检" size="md">
         <div className="space-y-5">
-          {/* Scope */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">巡检范围</label>
+            <label className="mb-2 block text-sm font-semibold text-gray-800">巡检范围</label>
             <div className="flex flex-wrap gap-2">
               {SCOPE_OPTIONS.map((s) => (
-                <button
-                  key={s.value}
-                  onClick={() => setSelectedScope(s.value)}
-                  className={cn(
-                    "rounded-lg border px-3 py-1.5 text-sm transition-colors",
-                    selectedScope === s.value ? "border-primary-500 bg-primary-50 text-primary-700" : "border-gray-200 text-gray-600 hover:border-gray-300",
-                  )}
-                >
+                <button key={s.value} onClick={() => setSelectedScope(s.value)}
+                  className={cn("rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+                    selectedScope === s.value ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 text-gray-600 hover:border-gray-300")}>
                   {s.label}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Platforms (when scope=platform) */}
           {selectedScope === "platform" && (
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">选择平台</label>
+              <label className="mb-2 block text-sm font-semibold text-gray-800">选择平台</label>
               <div className="flex flex-wrap gap-2">
                 {PLATFORM_OPTIONS.map((p) => (
-                  <button
-                    key={p.value}
+                  <button key={p.value}
                     onClick={() => setSelectedPlatforms((prev) => prev.includes(p.value) ? prev.filter((v) => v !== p.value) : [...prev, p.value])}
-                    className={cn(
-                      "rounded-lg border px-3 py-1.5 text-sm transition-colors",
-                      selectedPlatforms.includes(p.value) ? "border-primary-500 bg-primary-50 text-primary-700" : "border-gray-200 text-gray-600 hover:border-gray-300",
-                    )}
-                  >
+                    className={cn("rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+                      selectedPlatforms.includes(p.value) ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 text-gray-600 hover:border-gray-300")}>
                     {p.label}
                   </button>
                 ))}
@@ -389,36 +400,29 @@ export default function InspectionPage() {
             </div>
           )}
 
-          {/* Categories */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">检查分类（可选，不选则全部）</label>
+            <label className="mb-2 block text-sm font-semibold text-gray-800">检查分类（可选）</label>
             <div className="flex flex-wrap gap-2">
               {CATEGORY_OPTIONS.map((c) => (
-                <button
-                  key={c.value}
+                <button key={c.value}
                   onClick={() => setSelectedCategories((prev) => prev.includes(c.value) ? prev.filter((v) => v !== c.value) : [...prev, c.value])}
-                  className={cn(
-                    "rounded-lg border px-3 py-1.5 text-sm transition-colors",
-                    selectedCategories.includes(c.value) ? "border-primary-500 bg-primary-50 text-primary-700" : "border-gray-200 text-gray-600 hover:border-gray-300",
-                  )}
-                >
+                  className={cn("rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+                    selectedCategories.includes(c.value) ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 text-gray-600 hover:border-gray-300")}>
                   {c.label}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Error */}
           {runMutation.isError && (
             <p className="text-sm text-red-600">{(runMutation.error as Error)?.message ?? "巡检失败"}</p>
           )}
 
-          {/* Actions */}
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" onClick={() => setShowRunModal(false)}>取消</Button>
-            <Button onClick={() => runMutation.mutate()} disabled={runMutation.isPending}
+            <Button onClick={() => runMutation.mutate()} disabled={isRunning}
               className="px-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold">
-              {runMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Play className="h-4 w-4 mr-2" />}
+              {isRunning ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Play className="h-4 w-4 mr-2" />}
               开始巡检
             </Button>
           </div>
@@ -431,54 +435,29 @@ export default function InspectionPage() {
 // ─── Column definitions ──────────────────────────────────────
 
 const resultColumns: Column<CheckResult>[] = [
+  { key: "check", title: "检查项", render: (row) => <span className="font-medium text-gray-900">{row.check_unit_id}</span> },
+  { key: "target", title: "目标", render: (row) => <span className="text-gray-600">{row.target_name ?? "—"}</span> },
   {
-    key: "check",
-    title: "检查项",
-    render: (row) => <span className="font-medium text-gray-900">{row.check_unit_id}</span>,
-  },
-  {
-    key: "target",
-    title: "目标",
-    render: (row) => <span className="text-gray-600">{row.target_name ?? "—"}</span>,
-  },
-  {
-    key: "status",
-    title: "状态",
+    key: "status", title: "状态",
     render: (row) => (
-      <span className={cn("inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium", RESULT_COLORS[row.status] ?? "bg-gray-100 text-gray-600")}>
+      <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium", RESULT_COLORS[row.status] ?? "bg-gray-100 text-gray-600")}>
         {RESULT_LABELS[row.status] ?? row.status}
       </span>
     ),
   },
-  {
-    key: "value",
-    title: "检测值",
-    render: (row) => <span className="font-mono text-sm">{row.parsed_value ?? "—"}</span>,
-  },
-  {
-    key: "reason",
-    title: "说明",
-    render: (row) => <span className="text-xs text-gray-500 max-w-xs truncate block">{row.reason ?? "—"}</span>,
-  },
-  {
-    key: "duration",
-    title: "耗时",
-    render: (row) => <span className="text-xs text-gray-400">{row.duration_ms ? `${row.duration_ms}ms` : "—"}</span>,
-  },
+  { key: "value", title: "检测值", render: (row) => <span className="font-mono text-sm">{row.parsed_value ?? "—"}</span> },
+  { key: "reason", title: "说明", render: (row) => <span className="text-xs text-gray-500 max-w-xs truncate block">{row.reason ?? "—"}</span> },
+  { key: "duration", title: "耗时", render: (row) => <span className="text-xs text-gray-400">{row.duration_ms ? `${row.duration_ms}ms` : "—"}</span> },
+  { key: "time", title: "时间", render: (row) => <span className="text-xs text-gray-400">{row.created_at ? new Date(row.created_at).toLocaleString("zh-CN") : "—"}</span> },
 ];
 
 const checkUnitColumns: Column<CheckUnit>[] = [
-  {
-    key: "name",
-    title: "检查项",
-    render: (row) => <span className="font-medium text-gray-900">{row.name}</span>,
-  },
+  { key: "name", title: "检查项", render: (row) => <span className="font-medium text-gray-900">{row.name}</span> },
   { key: "platform", title: "平台", render: (row) => <Badge variant="blue">{row.platform}</Badge> },
   { key: "category", title: "分类", render: (row) => <Badge variant="gray">{row.category}</Badge> },
   { key: "target_type", title: "目标类型", render: (row) => <span className="text-sm">{row.target_type}</span> },
   {
-    key: "risk_level",
-    title: "风险",
+    key: "risk_level", title: "风险",
     render: (row) => {
       const colors: Record<string, string> = { low: "bg-green-100 text-green-700", medium: "bg-yellow-100 text-yellow-700", high: "bg-red-100 text-red-700" };
       return <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-medium", colors[row.risk_level] ?? "bg-gray-100 text-gray-600")}>{row.risk_level}</span>;
