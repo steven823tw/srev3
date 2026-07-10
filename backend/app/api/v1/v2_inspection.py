@@ -175,7 +175,7 @@ async def get_results(
     total = total_result.scalar() or 0
 
     return {
-        "items": items,
+        "items": [_serialize_check_result(r) for r in items],
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -258,8 +258,31 @@ async def get_tickets(
     total = total_result.scalar() or 0
 
     return {
-        "items": items,
+        "items": [_serialize_check_result(r) for r in items],
         "total": total,
         "page": page,
         "page_size": page_size,
+    }
+
+
+def _serialize_check_result(r) -> dict:
+    """Serialize CheckResult ORM to dict."""
+    return {
+        "id": r.id,
+        "run_id": r.run_id,
+        "check_unit_id": r.check_unit_id,
+        "target_type": r.target_type,
+        "target_id": r.target_id,
+        "target_name": r.target_name,
+        "raw_value": r.raw_value,
+        "parsed_value": r.parsed_value,
+        "status": r.status,
+        "reason": r.reason,
+        "threshold_warn": r.threshold_warn,
+        "threshold_crit": r.threshold_crit,
+        "skipped": r.skipped,
+        "skip_reason": r.skip_reason,
+        "ticket_id": r.ticket_id,
+        "duration_ms": r.duration_ms,
+        "created_at": r.created_at.isoformat() if r.created_at else None,
     }

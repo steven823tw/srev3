@@ -382,6 +382,9 @@ class InspectionEngine:
         try:
             analyzer = get_analyzer(check_unit.analyzer_type)
             config = check_unit.threshold_config or {}
+            # Include expected_values for enum analyzer
+            if check_unit.expected_values:
+                config["expected_values"] = check_unit.expected_values
             return analyzer.analyse(raw_value, config)
         except Exception as e:
             logger.error(

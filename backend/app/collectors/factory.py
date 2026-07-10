@@ -3,17 +3,20 @@
 Collector types:
 - 'ssh': Linux/Unix servers via paramiko
 - 'vmware': VMware vSphere via pyVmomi (replaces PowerShell/PowerCLI)
+- 'adapter': Platform adapter collector (FC, vSphere, KVM via existing adapters)
 """
 from __future__ import annotations
 
 from app.collectors.base import BaseCollector
 from app.collectors.ssh_collector import SSHCollector
 from app.collectors.vmware_collector import VMwareCollector
+from app.collectors.adapter_collector import AdapterCollector
 
 _COLLECTOR_MAP: dict[str, type[BaseCollector]] = {
     "ssh": SSHCollector,
     "vmware": VMwareCollector,
     "powershell": VMwareCollector,  # Backward compat: 'powershell' maps to vmware
+    "adapter": AdapterCollector,
 }
 
 

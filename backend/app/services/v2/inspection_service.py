@@ -151,8 +151,9 @@ class InspectionService:
         tickets_created = 0
 
         for cu in check_units:
-            platform_targets = targets.get(cu.platform, [])
-            for target in platform_targets:
+            platform_targets = targets.get(cu.platform, {})
+            target_names = platform_targets.get(cu.target_type, [])
+            for target in target_names:
                 total += 1
                 try:
                     result = await self._execute_check(session, run_id, cu, target)
@@ -465,21 +466,20 @@ class InspectionService:
         self,
         session: AsyncSession,
         platforms: list[str] | None,
-    ) -> dict[str, list[str]]:
+    ) -> dict[str, dict[str, list[str]]]:
         """Discover targets from the assets table.
 
+        Returns: {platform_key: {target_type: [asset_name, ...]}}
         Maps Asset.Platform enum values to CheckUnit.platform values.
         """
         stmt = select(Asset)
         if platforms:
-            # Map to Asset.Platform enum values
             enum_values = []
             for p in platforms:
                 enum_key = p.upper().replace("VSPHERE", "VSPHERE")
                 try:
                     enum_values.append(AssetPlatform[enum_key])
                 except KeyError:
-                    # Try direct value match
                     for ap in AssetPlatform:
                         if ap.value.lower() == p.lower():
                             enum_values.append(ap)
@@ -490,13 +490,16 @@ class InspectionService:
         result = await session.execute(stmt)
         assets = result.scalars().all()
 
-        targets: dict[str, list[str]] = {}
+        targets: dict[str, dict[str, list[str]]] = {}
         for asset in assets:
             raw_platform = asset.platform.value if asset.platform else "Other"
             platform_key = PLATFORM_MAP.get(raw_platform.lower(), raw_platform.lower())
+            target_type = asset.asset_type.value if asset.asset_type else "vm"
             if platform_key not in targets:
-                targets[platform_key] = []
-            targets[platform_key].append(asset.name)
+                targets[platform_key] = {}
+            if target_type not in targets[platform_key]:
+                targets[platform_key][target_type] = []
+            targets[platform_key][target_type].append(asset.name)
 
         return targets
 

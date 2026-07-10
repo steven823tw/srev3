@@ -22,7 +22,12 @@ class EnumAnalyzer(BaseAnalyzer):
         expected = config.get("expected_values", [])
         field = config.get("match_field", "result")
 
-        value_str = str(raw_value).strip() if raw_value is not None else ""
+        # Extract value from dict if needed
+        if isinstance(raw_value, dict):
+            # Look for 'status' or 'value' field
+            value_str = str(raw_value.get("status", raw_value.get("value", ""))).strip()
+        else:
+            value_str = str(raw_value).strip() if raw_value is not None else ""
 
         if value_str in expected:
             return AnalysisResult(

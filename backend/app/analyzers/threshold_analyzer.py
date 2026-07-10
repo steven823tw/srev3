@@ -80,9 +80,30 @@ class ThresholdAnalyzer(BaseAnalyzer):
 
     @staticmethod
     def _parse_number(value: Any) -> float | None:
-        """Parse a value to float, returning None on failure."""
+        """Parse a value to float, returning None on failure.
+
+        Handles dicts by extracting the most relevant numeric field.
+        """
         if value is None:
             return None
+
+        # If dict, extract the most relevant metric
+        if isinstance(value, dict):
+            # Priority order for extraction
+            for key in ("usage_pct", "value", "cpu_usage_pct", "mem_usage_pct", "count"):
+                if key in value:
+                    try:
+                        return float(value[key])
+                    except (ValueError, TypeError):
+                        continue
+            # Try first numeric value in dict
+            for v in value.values():
+                try:
+                    return float(v)
+                except (ValueError, TypeError):
+                    continue
+            return None
+
         try:
             return float(str(value).strip())
         except (ValueError, TypeError):
