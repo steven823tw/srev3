@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Play, Filter, Clock, Ticket, Loader2, CheckCircle, XCircle, AlertTriangle, RefreshCw, X, Zap, Download,
+  Play, Filter, Clock, Ticket, Loader2, CheckCircle, XCircle, AlertTriangle, RefreshCw, X, Zap, Download, Trash2,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -19,6 +19,7 @@ import {
 import type { HealthScore, CheckUnit, CheckResult } from "@/types";
 import type { PaginatedResponse } from "@/api/inspection";
 import { cn } from "@/utils/cn";
+import { httpClient } from "@/api/client";
 
 // ─── Options ─────────────────────────────────────────────────
 
@@ -368,6 +369,7 @@ export default function InspectionPage() {
           { id: "results", label: `巡检结果 (${resultsData?.total ?? 0})` },
           { id: "check-units", label: `检查项 (${checkUnits.length})` },
           { id: "tickets", label: `修复工单 (${tickets.length})` },
+          { id: "schedules", label: "定时巡检" },
         ]}
         activeTab={activeTab}
         onTabChange={(id) => { setActiveTab(id); setDrillDownStatus(null); }}
@@ -444,6 +446,11 @@ export default function InspectionPage() {
             </div>
           )
         )}
+
+        {/* Schedules Tab */}
+        {activeTab === "schedules" && (
+          <ScheduleTab />
+        )}
       </div>
 
       {/* Run Modal */}
@@ -508,6 +515,132 @@ export default function InspectionPage() {
       </Modal>
     </div>
   );
+}
+
+// ─── Schedule Tab Component ──────────────────────────────────
+
+function ScheduleTab() {
+  const queryClient = useQueryClient()
+  const [showCreate, setShowCreate] = useState(false)
+  const [newSchedule, setNewSchedule] = useState({
+    name: "", schedule_type: "daily", schedule_time: "02:00", platforms: "", enabled: true,
+  })
+
+  const { data: schedules } = useQuery({
+    queryKey: ["inspection-schedules"],
+    queryFn: async () => httpClient.get<{ items: any[]; total: number }>("/inspection/schedules"),
+  })
+
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => httpClient.post("/inspection/schedules", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["inspection-schedules"] })
+      setShowCreate(false)
+      setNewSchedule({ name: "", schedule_type: "daily", schedule_time: "02:00", platforms: "", enabled: true })
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => httpClient.delete(`/inspection/schedules/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inspection-schedules"] }),
+  })
+
+  const toggleMutation = useMutation({
+    mutationFn: async ({ id, enabled }: { id: number; enabled: boolean }) =>
+      httpClient.patch(`/inspection/schedules/${id}`, { enabled }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["inspection-schedules"] }),
+  })
+
+  const items = schedules?.items ?? []
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <p className="text-sm text-gray-500">配置自动巡检计划，系统将按计划自动执行巡检</p>
+        <Button onClick={() => setShowCreate(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Play className="h-4 w-4 mr-1" />新建计划
+        </Button>
+      </div>
+
+      {items.length === 0 ? (
+        <EmptyState icon={Clock} title="暂无定时巡检" description='点击"新建计划"创建自动巡检任务' />
+      ) : (
+        <div className="space-y-3">
+          {items.map((s: any) => (
+            <div key={s.id} className="rounded-lg border border-gray-200 p-4 flex items-center justify-between">
+              <div>
+                <p className="font-medium text-gray-900">{s.name}</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  {s.schedule_type === "daily" ? "每天" : "每周"} {s.schedule_time}
+                  {s.platforms && ` · ${s.platforms}`}
+                  {s.last_run_at && ` · 上次: ${new Date(s.last_run_at).toLocaleString("zh-CN")}`}
+                  {s.last_run_status && ` (${s.last_run_status})`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => toggleMutation.mutate({ id: s.id, enabled: !s.enabled })}
+                  className={`px-3 py-1 rounded text-xs font-medium ${s.enabled ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}
+                >
+                  {s.enabled ? "已启用" : "已禁用"}
+                </button>
+                <Button variant="ghost" size="sm" onClick={() => deleteMutation.mutate(s.id)}>
+                  <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Create Modal */}
+      <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="新建巡检计划" size="md">
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">计划名称</label>
+            <Input value={newSchedule.name} onChange={(e) => setNewSchedule({ ...newSchedule, name: e.target.value })} placeholder="例如：每日健康巡检" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">执行频率</label>
+            <div className="flex gap-2">
+              {["daily", "weekly"].map((t) => (
+                <button key={t} onClick={() => setNewSchedule({ ...newSchedule, schedule_type: t })}
+                  className={cn("rounded-lg border px-3 py-1.5 text-sm font-medium",
+                    newSchedule.schedule_type === t ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 text-gray-600")}>
+                  {t === "daily" ? "每天" : "每周"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">执行时间</label>
+            <Input type="time" value={newSchedule.schedule_time} onChange={(e) => setNewSchedule({ ...newSchedule, schedule_time: e.target.value })} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">平台（可选，留空=全部）</label>
+            <div className="flex gap-2">
+              {["vsphere", "fusioncompute"].map((p) => (
+                <button key={p}
+                  onClick={() => setNewSchedule({ ...newSchedule, platforms: newSchedule.platforms === p ? "" : p })}
+                  className={cn("rounded-lg border px-3 py-1.5 text-sm font-medium",
+                    newSchedule.platforms === p ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-200 text-gray-600")}>
+                  {p === "vsphere" ? "vSphere" : "FusionCompute"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" onClick={() => setShowCreate(false)}>取消</Button>
+            <Button onClick={() => createMutation.mutate(newSchedule)} disabled={!newSchedule.name || createMutation.isPending}
+              className="bg-blue-600 hover:bg-blue-700 text-white">
+              {createMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+              创建
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  )
 }
 
 // ─── Column definitions ──────────────────────────────────────

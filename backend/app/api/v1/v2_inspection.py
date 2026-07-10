@@ -442,3 +442,73 @@ async def _get_latest_summary(session) -> dict:
         "started_at": run.started_at.isoformat() if run.started_at else None,
         "finished_at": run.finished_at.isoformat() if run.finished_at else None,
     }
+
+
+# ─── Scheduled Inspection Endpoints ───────────────────────────
+
+@router.get("/schedules", summary="获取巡检计划列表")
+async def list_schedules(session: Annotated[AsyncSession, Depends(get_db)]):
+    from app.services.inspection_scheduler import InspectionSchedule
+    stmt = select(InspectionSchedule).order_by(InspectionSchedule.id)
+    result = await session.execute(stmt)
+    items = result.scalars().all()
+    return {"items": [
+        {
+            "id": s.id, "name": s.name, "schedule_type": s.schedule_type,
+            "schedule_time": s.schedule_time, "schedule_day": s.schedule_day,
+            "platforms": s.platforms, "categories": s.categories,
+            "enabled": s.enabled, "last_run_at": s.last_run_at.isoformat() if s.last_run_at else None,
+            "last_run_status": s.last_run_status,
+        } for s in items
+    ], "total": len(items)}
+
+
+@router.post("/schedules", summary="创建巡检计划")
+async def create_schedule(
+    data: dict[str, Any],
+    session: Annotated[AsyncSession, Depends(get_db)],
+):
+    from app.services.inspection_scheduler import InspectionSchedule
+    schedule = InspectionSchedule(
+        name=data.get("name", "Scheduled Inspection"),
+        schedule_type=data.get("schedule_type", "daily"),
+        schedule_time=data.get("schedule_time", "02:00"),
+        schedule_day=data.get("schedule_day"),
+        platforms=data.get("platforms"),
+        categories=data.get("categories"),
+        enabled=data.get("enabled", True),
+    )
+    session.add(schedule)
+    await session.commit()
+    return {"id": schedule.id, "status": "created"}
+
+
+@router.delete("/schedules/{schedule_id}", summary="删除巡检计划")
+async def delete_schedule(
+    schedule_id: int,
+    session: Annotated[AsyncSession, Depends(get_db)],
+):
+    from app.services.inspection_scheduler import InspectionSchedule
+    schedule = await session.get(InspectionSchedule, schedule_id)
+    if not schedule:
+        raise HTTPException(status_code=404, detail="Schedule not found")
+    await session.delete(schedule)
+    await session.commit()
+    return {"status": "deleted"}
+
+
+@router.patch("/schedules/{schedule_id}", summary="更新巡检计划")
+async def update_schedule(
+    schedule_id: int,
+    data: dict[str, Any],
+    session: Annotated[AsyncSession, Depends(get_db)],
+):
+    from app.services.inspection_scheduler import InspectionSchedule
+    schedule = await session.get(InspectionSchedule, schedule_id)
+    if not schedule:
+        raise HTTPException(status_code=404, detail="Schedule not found")
+    for key in ["name", "schedule_type", "schedule_time", "schedule_day", "platforms", "categories", "enabled"]:
+        if key in data:
+            setattr(schedule, key, data[key])
+    await session.commit()
+    return {"status": "updated"}
