@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Play, Filter, Clock, Ticket, Loader2, CheckCircle, XCircle, AlertTriangle, RefreshCw, X,
+  Play, Filter, Clock, Ticket, Loader2, CheckCircle, XCircle, AlertTriangle, RefreshCw, X, Zap,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -177,6 +177,31 @@ export default function InspectionPage() {
     },
   });
 
+  // HST Deep Inspection mutation
+  const hstMutation = useMutation({
+    mutationFn: async () => httpClient.post("/inspection/hst-run", {}, { timeout: 300_000 }),
+    onMutate: () => {
+      setIsRunning(true);
+      setRunResult(null);
+    },
+    onSuccess: (data: any) => {
+      setIsRunning(false);
+      setRunResult({
+        success: true,
+        message: `深度巡检完成 — 共 ${data?.total ?? 0} 项检查，通过 ${data?.passed ?? 0}，警告 ${data?.warnings ?? 0}，严重 ${data?.criticals ?? 0}，错误 ${data?.errors ?? 0}，健康分 ${data?.health_score ?? 0}`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["inspection-results"] });
+      queryClient.invalidateQueries({ queryKey: ["inspection-health"] });
+      setActiveTab("results");
+      setDrillDownStatus(null);
+      setDateFilter("latest");
+    },
+    onError: (err: Error) => {
+      setIsRunning(false);
+      setRunResult({ success: false, message: `深度巡检失败: ${err.message}` });
+    },
+  });
+
   const results = resultsData?.items ?? [];
   const tickets = ticketsData?.items ?? [];
   const totalPages = Math.ceil((resultsData?.total ?? 0) / 50);
@@ -201,17 +226,30 @@ export default function InspectionPage() {
           <h1 className="text-2xl font-bold text-gray-900">巡检管理</h1>
           <p className="mt-1 text-sm text-gray-500">平台健康巡检、问题发现、工单修复</p>
         </div>
-        <Button
-          onClick={() => setShowRunModal(true)}
-          disabled={isRunning}
-          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base rounded-lg shadow-sm"
-        >
-          {isRunning ? (
-            <><Loader2 className="h-5 w-5 mr-2 animate-spin" />巡检中...</>
-          ) : (
-            <><Play className="h-5 w-5 mr-2" />运行巡检</>
-          )}
-        </Button>
+        <div className="flex gap-3">
+          <Button
+            onClick={() => setShowRunModal(true)}
+            disabled={isRunning}
+            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base rounded-lg shadow-sm"
+          >
+            {isRunning ? (
+              <><Loader2 className="h-5 w-5 mr-2 animate-spin" />巡检中...</>
+            ) : (
+              <><Play className="h-5 w-5 mr-2" />运行巡检</>
+            )}
+          </Button>
+          <Button
+            onClick={() => hstMutation.mutate()}
+            disabled={isRunning || hstMutation.isPending}
+            className="px-6 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-base rounded-lg shadow-sm"
+          >
+            {hstMutation.isPending ? (
+              <><Loader2 className="h-5 w-5 mr-2 animate-spin" />深度巡检中...</>
+            ) : (
+              <><Zap className="h-5 w-5 mr-2" />深度巡检</>
+            )}
+          </Button>
+        </div>
       </div>
 
       {/* Running banner */}
