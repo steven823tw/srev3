@@ -27,7 +27,7 @@ export function Modal({ isOpen, onClose, title, children, className, size = "md"
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       role="dialog"
       aria-modal="true"
@@ -35,7 +35,7 @@ export function Modal({ isOpen, onClose, title, children, className, size = "md"
     >
       <div
         className={cn(
-          "relative w-full rounded-appleXl border border-border bg-bg-secondary shadow-xl animate-scale-in",
+          "relative w-full rounded-xl border border-gray-200 bg-white shadow-xl animate-scale-in",
           size === "sm" && "max-w-sm",
           size === "md" && "max-w-lg",
           size === "lg" && "max-w-2xl",
@@ -44,9 +44,9 @@ export function Modal({ isOpen, onClose, title, children, className, size = "md"
         )}
       >
         {title && (
-          <div className="flex items-center justify-between border-b border-border px-5 py-4">
-            <h2 className="text-[15px] font-semibold text-text-primary">{title}</h2>
-            <button onClick={onClose} className="rounded-full p-1 text-text-secondary hover:text-text-primary hover:bg-bg-tertiary transition-colors" aria-label="关闭">
+          <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+            <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+            <button onClick={onClose} className="rounded-lg p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors" aria-label="关闭">
               <X className="h-4 w-4" />
             </button>
           </div>

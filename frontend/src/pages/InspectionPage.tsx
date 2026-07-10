@@ -100,6 +100,9 @@ export default function InspectionPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [drillDownStatus, setDrillDownStatus] = useState<string | null>(null);
 
+  // Effective status filter: drill-down takes priority
+  const effectiveStatus = drillDownStatus ?? resultFilters.status;
+
   // ─── Queries ────────────────────────────────────────────────
 
   const { data: healthData, isLoading: healthLoading } = useQuery({
@@ -108,9 +111,10 @@ export default function InspectionPage() {
   });
 
   const { data: resultsData, isLoading: resultsLoading } = useQuery({
-    queryKey: ["inspection-results", currentPage, resultFilters],
+    queryKey: ["inspection-results", currentPage, effectiveStatus, resultFilters.platform],
     queryFn: () => getInspectionResults(undefined, {
-      ...resultFilters,
+      status: effectiveStatus,
+      platform: resultFilters.platform,
       limit: 20,
       offset: (currentPage - 1) * 20,
     }),
@@ -145,11 +149,6 @@ export default function InspectionPage() {
   const tickets = ticketsData?.items ?? [];
   const totalPages = Math.ceil((resultsData?.total ?? 0) / 20);
 
-  // Filter results by drill-down status
-  const displayResults = drillDownStatus
-    ? results.filter((r) => r.status === drillDownStatus)
-    : results;
-
   if (healthLoading) {
     return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>;
   }
@@ -164,11 +163,22 @@ export default function InspectionPage() {
           <h1 className="text-2xl font-bold text-gray-900">巡检管理</h1>
           <p className="mt-1 text-sm text-gray-500">查看平台健康状态、运行巡检、管理修复工单</p>
         </div>
-        <Button onClick={() => setShowRunModal(true)}>
-          <Play className="h-4 w-4 mr-1" />
+        <Button onClick={() => setShowRunModal(true)} size="lg" className="px-6">
+          <Play className="h-5 w-5 mr-2" />
           运行巡检
         </Button>
       </div>
+
+      {/* Running indicator */}
+      {runMutation.isPending && (
+        <div className="rounded-lg bg-blue-50 border border-blue-200 px-4 py-3 flex items-center gap-3">
+          <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+          <div>
+            <p className="text-sm font-medium text-blue-700">巡检运行中...</p>
+            <p className="text-xs text-blue-500">正在采集数据并分析，请耐心等待（约30秒）</p>
+          </div>
+        </div>
+      )}
 
       {/* Health Score + Summary Cards */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -269,11 +279,11 @@ export default function InspectionPage() {
                 刷新
               </Button>
             </div>
-            {displayResults.length === 0 ? (
+            {results.length === 0 ? (
               <EmptyState icon={CheckCircle} title="暂无巡检结果" description='点击右上角"运行巡检"开始' />
             ) : (
               <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-                <Table columns={resultColumns} data={displayResults} rowKey={(r) => r.id} loading={resultsLoading} />
+                <Table columns={resultColumns} data={results} rowKey={(r) => r.id} loading={resultsLoading} />
                 {totalPages > 1 && (
                   <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3">
                     <span className="text-sm text-gray-500">第 {currentPage}/{totalPages} 页</span>

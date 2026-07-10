@@ -49,7 +49,8 @@ export async function runInspection(
   if (platforms?.length) body.platforms = platforms;
   if (categories?.length) body.categories = categories;
   if (scope && scope !== "all") body.scope = scope;
-  return httpClient.post<InspectionRun>("/inspection/run", body);
+  // Inspection can take 30+ seconds, use longer timeout
+  return httpClient.post<InspectionRun>("/inspection/run", body, { timeout: 120_000 });
 }
 
 /** 获取巡检结果列表 */
