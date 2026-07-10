@@ -34,12 +34,11 @@ logger = structlog.get_logger(__name__)
 
 # Platform mapping: Asset.Platform enum → CheckUnit.platform string
 PLATFORM_MAP: dict[str, str] = {
-    "vsphere": "vmware",
+    "vsphere": "vsphere",
     "openstack": "openstack",
     "kubernetes": "kubernetes",
     "physical": "physical",
     "other": "other",
-    # V4 additions
     "fusioncompute": "fusioncompute",
     "cnware": "cnware",
     "linux": "linux",

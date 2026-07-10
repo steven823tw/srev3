@@ -241,6 +241,36 @@ class VSphereAdapter(PlatformAdapter):
                 },
             })
 
+        # Clusters
+        container4 = si.content.viewManager.CreateContainerView(
+            si.content.rootFolder, [vim.ClusterComputeResource], True
+        )
+        for cluster in container4.view:
+            ha_enabled = False
+            drs_enabled = False
+            try:
+                ha_enabled = bool(cluster.configurationEx.dasConfig.enabled)
+            except Exception:
+                pass
+            try:
+                drs_enabled = bool(cluster.configurationEx.drsConfig.enabled)
+            except Exception:
+                pass
+            devices.append({
+                "id": str(cluster._moId),
+                "name": cluster.name,
+                "asset_type": "cluster",
+                "ip_address": "",
+                "hostname": cluster.name,
+                "status": "running",
+                "metadata": {
+                    "ha_enabled": ha_enabled,
+                    "drs_enabled": drs_enabled,
+                    "host_count": len(cluster.host),
+                    "vm_count": len(cluster.resourcePool.vm) if cluster.resourcePool else 0,
+                },
+            })
+
         return devices
 
     async def execute(self, operation_id: str, params: dict[str, Any]) -> AdapterResult:
