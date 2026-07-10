@@ -178,6 +178,7 @@ class VSphereAdapter(PlatformAdapter):
         for host in container2.view:
             # Real-time host metrics
             cpu_usage_mhz = None
+            cpu_usage_pct = None
             mem_usage_mb = None
             mem_usage_pct = None
             try:
@@ -187,6 +188,11 @@ class VSphereAdapter(PlatformAdapter):
                     mem_usage_mb = qs.overallMemoryUsage
                     if host.hardware and host.hardware.memorySize:
                         mem_usage_pct = round(qs.overallMemoryUsage / (host.hardware.memorySize // (1024 * 1024)) * 100, 1)
+                    # Calculate CPU usage percentage
+                    if host.hardware and host.hardware.cpuInfo:
+                        total_mhz = host.hardware.cpuInfo.numCpuCores * (host.hardware.cpuInfo.hz / 1000000)
+                        if total_mhz > 0:
+                            cpu_usage_pct = round(cpu_usage_mhz / total_mhz * 100, 1)
             except Exception:
                 pass
 
@@ -201,6 +207,7 @@ class VSphereAdapter(PlatformAdapter):
                     "cpu_cores": host.hardware.cpuInfo.numCpuCores if host.hardware else None,
                     "memory_mb": host.hardware.memorySize // (1024 * 1024) if host.hardware else None,
                     "cpu_usage_mhz": cpu_usage_mhz,
+                    "cpu_usage_pct": cpu_usage_pct,
                     "mem_usage_mb": mem_usage_mb,
                     "mem_usage_pct": mem_usage_pct,
                     "model": host.hardware.systemInfo.model if host.hardware else "",
