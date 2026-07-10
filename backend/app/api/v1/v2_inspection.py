@@ -12,6 +12,7 @@ app.services.v2.inspection_service.
 """
 from __future__ import annotations
 
+import os
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
@@ -353,3 +354,91 @@ async def run_hst_inspection(
     engine = get_hst_engine()
     result = await engine.run_all_checks(session, si, platform_name=platform.name)
     return result
+
+
+# ─── Report Export Endpoints ───────────────────────────────────
+
+@router.get(
+    "/report/excel",
+    summary="导出巡检报告 (Excel)",
+    description="导出最近一次巡检结果为 Excel 报告。",
+)
+async def export_excel_report(
+    session: Annotated[AsyncSession, Depends(get_db)],
+):
+    """导出 Excel 巡检报告。"""
+    from app.services.hst_report import generate_excel_report
+    from fastapi.responses import FileResponse
+
+    # Get latest run results
+    results = await _get_latest_results(session)
+    summary = await _get_latest_summary(session)
+
+    if not results:
+        raise HTTPException(status_code=404, detail="No inspection results found")
+
+    path = generate_excel_report(results, summary)
+    return FileResponse(path, filename=os.path.basename(path),
+                        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@router.get(
+    "/report/html",
+    summary="导出巡检报告 (HTML)",
+    description="导出最近一次巡检结果为 HTML 报告。",
+)
+async def export_html_report(
+    session: Annotated[AsyncSession, Depends(get_db)],
+):
+    """导出 HTML 巡检报告。"""
+    from app.services.hst_report import generate_html_report
+    from fastapi.responses import FileResponse
+
+    results = await _get_latest_results(session)
+    summary = await _get_latest_summary(session)
+
+    if not results:
+        raise HTTPException(status_code=404, detail="No inspection results found")
+
+    path = generate_html_report(results, summary)
+    return FileResponse(path, filename=os.path.basename(path), media_type="text/html")
+
+
+async def _get_latest_results(session) -> list[dict]:
+    """Helper: get all results from the latest inspection run."""
+    from app.models.inspection_run import InspectionRun
+
+    latest_stmt = select(InspectionRun.id).order_by(InspectionRun.created_at.desc()).limit(1)
+    latest_result = await session.execute(latest_stmt)
+    run_id = latest_result.scalar_one_or_none()
+
+    if not run_id:
+        return []
+
+    stmt = select(CheckResult).where(CheckResult.run_id == run_id)
+    result = await session.execute(stmt)
+    items = result.scalars().all()
+    return [_serialize_check_result(r) for r in items]
+
+
+async def _get_latest_summary(session) -> dict:
+    """Helper: get summary from the latest inspection run."""
+    from app.models.inspection_run import InspectionRun
+
+    stmt = select(InspectionRun).order_by(InspectionRun.created_at.desc()).limit(1)
+    result = await session.execute(stmt)
+    run = result.scalar_one_or_none()
+
+    if not run:
+        return {}
+
+    return {
+        "total": run.total_checks or 0,
+        "passed": run.passed or 0,
+        "warnings": run.warnings or 0,
+        "criticals": run.criticals or 0,
+        "errors": run.errors or 0,
+        "health_score": run.health_score or 0,
+        "started_at": run.started_at.isoformat() if run.started_at else None,
+        "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+    }

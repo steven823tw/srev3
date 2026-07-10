@@ -43,6 +43,7 @@ def auto_discover() -> None:
     import app.hst_checks.esxi.ntp_sync
     import app.hst_checks.esxi.lockdown_mode
     import app.hst_checks.esxi.advanced_settings
+    import app.hst_checks.esxi.hardware
 
     # VM checks
     import app.hst_checks.vm.power_state
@@ -51,10 +52,12 @@ def auto_discover() -> None:
     import app.hst_checks.vm.snapshot_count
     import app.hst_checks.vm.tools_version
     import app.hst_checks.vm.config
+    import app.hst_checks.vm.hardware
 
     # Datastore checks
     import app.hst_checks.datastore.capacity
     import app.hst_checks.datastore.usage
+    import app.hst_checks.datastore.health
 
     # Cluster checks
     import app.hst_checks.cluster.ha_enabled

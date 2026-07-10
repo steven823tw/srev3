@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Play, Filter, Clock, Ticket, Loader2, CheckCircle, XCircle, AlertTriangle, RefreshCw, X, Zap,
+  Play, Filter, Clock, Ticket, Loader2, CheckCircle, XCircle, AlertTriangle, RefreshCw, X, Zap, Download,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -248,6 +248,20 @@ export default function InspectionPage() {
             ) : (
               <><Zap className="h-5 w-5 mr-2" />深度巡检</>
             )}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => window.open('/api/v1/inspection/report/excel', '_blank')}
+            className="px-4 py-2.5 text-sm"
+          >
+            <Download className="h-4 w-4 mr-1" />Excel
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => window.open('/api/v1/inspection/report/html', '_blank')}
+            className="px-4 py-2.5 text-sm"
+          >
+            <Download className="h-4 w-4 mr-1" />HTML
           </Button>
         </div>
       </div>
