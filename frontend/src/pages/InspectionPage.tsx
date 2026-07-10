@@ -193,8 +193,6 @@ export default function InspectionPage() {
     return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>
   }
 
-  const h = healthData as HealthScore | undefined;
-
   return (
     <div className="space-y-6">
       {/* Header */}
