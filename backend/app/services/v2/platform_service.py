@@ -306,7 +306,24 @@ class PlatformService:
 
         await self._session.commit()
 
-        # 4. Update platform sync metadata
+        # 4. Delete assets from this platform that no longer exist on the source
+        synced_names = {(d.get("name", ""), d.get("asset_type", "vm")) for d in devices}
+        platform_enum = self._platform_type_to_enum(platform.platform_type)
+        existing_stmt = select(Asset).where(Asset.platform == platform_enum)
+        existing_result = await self._session.execute(existing_stmt)
+        existing_assets = list(existing_result.scalars().all())
+
+        deleted_count = 0
+        for asset in existing_assets:
+            if (asset.name, asset.asset_type.value) not in synced_names:
+                await self._session.delete(asset)
+                deleted_count += 1
+
+        if deleted_count > 0:
+            await self._session.commit()
+            logger.info("platform_sync_deleted_stale", platform_id=platform_id, deleted=deleted_count)
+
+        # 5. Update platform sync metadata
         platform.last_sync_at = datetime.now(timezone.utc)
         platform.connected = True
         platform.vm_count = vms_synced
