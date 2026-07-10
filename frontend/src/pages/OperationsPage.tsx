@@ -109,7 +109,7 @@ export default function OperationsPage() {
     {
       key: 'id',
       title: '操作 ID',
-      render: (_, op) => (
+      render: (op) => (
         <button
           onClick={() => handleSelectOp(op)}
           className="text-left font-mono text-sm text-primary-600 hover:text-primary-800 hover:underline"
@@ -118,12 +118,12 @@ export default function OperationsPage() {
         </button>
       ),
     },
-    { key: 'title', title: '名称' },
-    { key: 'category', title: '分类' },
+    { key: 'name', title: '名称', render: (op) => <span>{op.name}</span> },
+    { key: 'category', title: '分类', render: (op) => <span>{op.category}</span> },
     {
-      key: 'risk',
+      key: 'risk_level',
       title: '风险',
-      render: (_, op) => (
+      render: (op) => (
         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${RISK_COLORS[op.risk_level] ?? 'bg-gray-100 text-gray-600'}`}>
           {op.risk_level}
         </span>
@@ -132,7 +132,7 @@ export default function OperationsPage() {
     {
       key: 'action',
       title: '',
-      render: (_, op) => (
+      render: (op) => (
         <Button size="sm" variant="ghost" onClick={() => handleSelectOp(op)}>
           <Play className="h-3.5 w-3.5" />
         </Button>
@@ -142,11 +142,11 @@ export default function OperationsPage() {
 
   // Table columns for history
   const historyColumns: Column<ExecutionRecord>[] = [
-    { key: 'operation_id', title: '操作' },
+    { key: 'operation_id', title: '操作', render: (r) => <span>{r.operation_id}</span> },
     {
       key: 'success',
       title: '结果',
-      render: (_, r) =>
+      render: (r) =>
         r.success ? (
           <span className="flex items-center gap-1 text-green-600"><CheckCircle className="h-4 w-4" /> 成功</span>
         ) : (
@@ -156,12 +156,12 @@ export default function OperationsPage() {
     {
       key: 'duration_ms',
       title: '耗时',
-      render: (_, r) => (r.duration_ms != null ? `${r.duration_ms}ms` : '-'),
+      render: (r) => (r.duration_ms != null ? `${r.duration_ms}ms` : '-'),
     },
     {
       key: 'error',
       title: '错误',
-      render: (_, r) => (r.error ? <span className="text-sm text-red-500 truncate max-w-xs block">{r.error}</span> : '-'),
+      render: (r) => (r.error ? <span className="text-sm text-red-500 truncate max-w-xs block">{r.error}</span> : '-'),
     },
   ]
 
@@ -175,7 +175,7 @@ export default function OperationsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">运维操作</h1>
         <div className="flex items-center gap-2">
-          <Badge variant="info">{operations.length} 个可用操作</Badge>
+          <Badge variant="blue">{operations.length} 个可用操作</Badge>
         </div>
       </div>
 
@@ -230,12 +230,12 @@ export default function OperationsPage() {
             {selectedOp ? (
               <div className="space-y-4">
                 <div>
-                  <p className="text-sm font-medium text-gray-900">{selectedOp.title}</p>
+                  <p className="text-sm font-medium text-gray-900">{selectedOp.name}</p>
                   <p className="text-xs text-gray-500 mt-1">{selectedOp.description}</p>
                   <div className="flex gap-2 mt-2">
                     <span className="text-xs text-gray-400 font-mono">{selectedOp.id}</span>
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${RISK_COLORS[selectedOp.risk] ?? 'bg-gray-100 text-gray-600'}`}>
-                      {selectedOp.risk}
+                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${RISK_COLORS[selectedOp.risk_level] ?? 'bg-gray-100 text-gray-600'}`}>
+                      {selectedOp.risk_level}
                     </span>
                   </div>
                 </div>
