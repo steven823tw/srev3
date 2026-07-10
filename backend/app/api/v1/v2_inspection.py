@@ -294,3 +294,62 @@ def _serialize_check_result(r) -> dict:
         "duration_ms": r.duration_ms,
         "created_at": r.created_at.isoformat() if r.created_at else None,
     }
+
+
+# ─── HST Run Endpoint ─────────────────────────────────────────
+
+@router.post(
+    "/hst-run",
+    summary="运行 HST 健康检查",
+    description="使用 HST 检查框架对 vSphere 平台执行完整的健康检查。",
+)
+async def run_hst_inspection(
+    user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """运行 HST 健康检查（vSphere 专用）。"""
+    from app.services.hst_engine import get_hst_engine
+    from app.platforms.factory import get_adapter
+    from app.platforms import PlatformType
+    from app.models.platform import PlatformRecord
+    from app.core.credentials import get_credential_manager
+    from sqlalchemy import select
+
+    # Find first connected vSphere platform
+    stmt = select(PlatformRecord).where(
+        PlatformRecord.platform_type == "vsphere",
+        PlatformRecord.connected.is_(True),
+    )
+    result = await session.execute(stmt)
+    platform = result.scalar_one_or_none()
+
+    if platform is None:
+        raise HTTPException(status_code=404, detail="No connected vSphere platform found")
+
+    # Get adapter and ServiceInstance
+    cm = get_credential_manager()
+    password = ""
+    if platform.password:
+        try:
+            password = cm.decrypt_password(platform.password)
+        except Exception:
+            raise HTTPException(status_code=500, detail="Failed to decrypt platform password")
+
+    config = {
+        "host": platform.host,
+        "port": platform.port,
+        "username": platform.username,
+        "password": password,
+        "verify_ssl": platform.verify_ssl,
+    }
+
+    try:
+        adapter = get_adapter(PlatformType.VSPHERE, config)
+        si = await adapter._get_si()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to connect to vSphere: {e}")
+
+    # Run HST checks
+    engine = get_hst_engine()
+    result = await engine.run_all_checks(session, si, platform_name=platform.name)
+    return result
