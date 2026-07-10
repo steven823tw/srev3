@@ -64,6 +64,16 @@ const RESULT_LABELS: Record<string, string> = {
   pass: "通过", warning: "警告", critical: "严重", error: "错误", skipped: "跳过",
 };
 
+// ─── Timezone helper ─────────────────────────────────────────
+
+function toGMT8(isoStr: string | null | undefined): string {
+  if (!isoStr) return "—";
+  const d = new Date(isoStr);
+  // Add 8 hours for GMT+8
+  const gmt8 = new Date(d.getTime() + 8 * 60 * 60 * 1000);
+  return gmt8.toISOString().replace("T", " ").substring(0, 19);
+}
+
 // ─── Health Score Circle ─────────────────────────────────────
 
 function HealthScoreCircle({ score, size = 140 }: { score: number; size?: number }) {
@@ -107,20 +117,6 @@ export default function InspectionPage() {
   const [runResult, setRunResult] = useState<{ success: boolean; message: string } | null>(null);
   const [isRunning, setIsRunning] = useState(false);
 
-  // Compute date filter params
-  const getDateParams = () => {
-    const now = new Date();
-    if (dateFilter === "today") {
-      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
-      return { created_after: start };
-    }
-    if (dateFilter === "week") {
-      const start = new Date(now.getTime() - 7 * 86400000).toISOString();
-      return { created_after: start };
-    }
-    return {};
-  };
-
   // ─── Queries ────────────────────────────────────────────────
 
   const { data: healthData, isLoading: healthLoading } = useQuery({
@@ -128,13 +124,17 @@ export default function InspectionPage() {
     queryFn: getHealthScore,
   });
 
+  // Use latest=true for default view, or date filter for history
+  const useLatest = dateFilter === "latest";
   const { data: resultsData, isLoading: resultsLoading } = useQuery({
     queryKey: ["inspection-results", currentPage, drillDownStatus, dateFilter],
     queryFn: () => getInspectionResults(undefined, {
+      latest: useLatest ? true : undefined,
       status: drillDownStatus ?? undefined,
-      limit: 50,
-      offset: (currentPage - 1) * 50,
-      ...getDateParams(),
+      limit: 100,
+      offset: (currentPage - 1) * 100,
+      ...(dateFilter === "today" ? { created_after: new Date(new Date().setHours(0,0,0,0)).toISOString() } : {}),
+      ...(dateFilter === "week" ? { created_after: new Date(Date.now() - 7 * 86400000).toISOString() } : {}),
     }),
   });
 
@@ -181,7 +181,27 @@ export default function InspectionPage() {
 
   const results = resultsData?.items ?? [];
   const tickets = ticketsData?.items ?? [];
-  const totalPages = Math.ceil((resultsData?.total ?? 0) / 50);
+  const totalPages = Math.ceil((resultsData?.total ?? 0) / 100);
+
+  // Per-group counting from results
+  const groupCounts: Record<string, { total: number; passed: number; warnings: number; criticals: number; errors: number }> = {};
+  for (const r of results) {
+    const unitId = r.check_unit_id ?? "";
+    let group = "其他";
+    if (unitId.startsWith("fc-vm-")) group = "FC 虚拟机";
+    else if (unitId.startsWith("fc-host-")) group = "FC 宿主机";
+    else if (unitId.startsWith("fc-ds-")) group = "FC 存储";
+    else if (unitId.startsWith("vc-vm-")) group = "vSphere 虚拟机";
+    else if (unitId.startsWith("vc-host-")) group = "vSphere 宿主机";
+    else if (unitId.startsWith("vc-ds-")) group = "vSphere 存储";
+
+    if (!groupCounts[group]) groupCounts[group] = { total: 0, passed: 0, warnings: 0, criticals: 0, errors: 0 };
+    groupCounts[group].total++;
+    if (r.status === "pass") groupCounts[group].passed++;
+    else if (r.status === "warning") groupCounts[group].warnings++;
+    else if (r.status === "critical") groupCounts[group].criticals++;
+    else if (r.status === "error") groupCounts[group].errors++;
+  }
 
   if (healthLoading) {
     return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>;
@@ -246,7 +266,7 @@ export default function InspectionPage() {
           <HealthScoreCircle score={h?.total_score ?? 0} />
           {h?.last_run_at && (
             <p className="text-xs text-gray-400">
-              上次巡检: {new Date(h.last_run_at).toLocaleString("zh-CN")}
+              上次巡检: {toGMT8(h.last_run_at)}
             </p>
           )}
         </Card>
@@ -283,6 +303,27 @@ export default function InspectionPage() {
           )}
         </Card>
       </div>
+
+      {/* Per-group counting */}
+      {Object.keys(groupCounts).length > 0 && (
+        <Card>
+          <h3 className="mb-3 text-sm font-medium text-gray-500">分组统计</h3>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {Object.entries(groupCounts).map(([group, counts]) => (
+              <div key={group} className="rounded-lg border border-gray-200 p-3">
+                <p className="text-sm font-medium text-gray-900 mb-2">{group}</p>
+                <div className="flex items-center gap-3 text-xs">
+                  <span className="text-gray-500">共 {counts.total}</span>
+                  <span className="text-green-600">✓{counts.passed}</span>
+                  {counts.warnings > 0 && <span className="text-yellow-600">⚠{counts.warnings}</span>}
+                  {counts.criticals > 0 && <span className="text-red-600">✕{counts.criticals}</span>}
+                  {counts.errors > 0 && <span className="text-red-600">!{counts.errors}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {/* Tabs */}
       <Tabs
@@ -448,7 +489,7 @@ const resultColumns: Column<CheckResult>[] = [
   { key: "value", title: "检测值", render: (row) => <span className="font-mono text-sm">{row.parsed_value ?? "—"}</span> },
   { key: "reason", title: "说明", render: (row) => <span className="text-xs text-gray-500 max-w-xs truncate block">{row.reason ?? "—"}</span> },
   { key: "duration", title: "耗时", render: (row) => <span className="text-xs text-gray-400">{row.duration_ms ? `${row.duration_ms}ms` : "—"}</span> },
-  { key: "time", title: "时间", render: (row) => <span className="text-xs text-gray-400">{row.created_at ? new Date(row.created_at).toLocaleString("zh-CN") : "—"}</span> },
+  { key: "time", title: "时间", render: (row) => <span className="text-xs text-gray-400">{toGMT8(row.created_at)}</span> },
 ];
 
 const checkUnitColumns: Column<CheckUnit>[] = [
@@ -470,5 +511,5 @@ const ticketColumns: Column<any>[] = [
   { key: "id", title: "工单 ID", render: (row) => <span className="font-mono text-sm">{row.id}</span> },
   { key: "title", title: "标题", render: (row) => <span className="font-medium">{row.title ?? "—"}</span> },
   { key: "status", title: "状态", render: (row) => <Badge variant="gray">{row.status ?? "—"}</Badge> },
-  { key: "created_at", title: "创建时间", render: (row) => <span className="text-xs text-gray-500">{row.created_at ? new Date(row.created_at).toLocaleString("zh-CN") : "—"}</span> },
+  { key: "created_at", title: "创建时间", render: (row) => <span className="text-xs text-gray-500">{toGMT8(row.created_at)}</span> },
 ];

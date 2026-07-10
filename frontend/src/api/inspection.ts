@@ -56,7 +56,7 @@ export async function runInspection(
 /** 获取巡检结果列表 */
 export async function getInspectionResults(
   runId?: string,
-  filters?: ResultFilters,
+  filters?: ResultFilters & { latest?: boolean; created_after?: string },
 ): Promise<PaginatedResponse<CheckResult>> {
   const params: Record<string, unknown> = { ...filters };
   if (runId) params.run_id = runId;

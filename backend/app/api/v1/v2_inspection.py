@@ -140,6 +140,7 @@ async def get_run_detail(
 async def get_results(
     session: Annotated[AsyncSession, Depends(get_db)],
     run_id: str | None = None,
+    latest: bool = Query(default=False, description="Only return results from the latest run"),
     platform: str | None = None,
     status: str | None = None,
     page: int = Query(default=1, ge=1, description="Page number (1-indexed)"),
@@ -147,8 +148,15 @@ async def get_results(
 ) -> dict[str, Any]:
     """获取检查结果列表 (paginated).
 
-    Supports filtering by run_id, platform, and status.
+    Supports filtering by run_id, latest run, platform, and status.
     """
+    # If latest=true, find the latest run_id
+    if latest and not run_id:
+        from app.models.inspection_run import InspectionRun
+        latest_run_stmt = select(InspectionRun.id).order_by(InspectionRun.created_at.desc()).limit(1)
+        latest_run_result = await session.execute(latest_run_stmt)
+        run_id = latest_run_result.scalar_one_or_none()
+
     stmt = select(CheckResult).order_by(CheckResult.created_at.desc())
     count_stmt = select(func.count()).select_from(CheckResult)
 
