@@ -160,11 +160,18 @@ class FusionComputeAdapter(PlatformAdapter):
             site_id = await self._get_site_id()
             devices: list[dict[str, Any]] = []
 
-            # VMs
+            # VMs — list endpoint returns partial data, need individual detail for CPU/memory/disks
             try:
                 vms_data = await self._request("GET", f"/service/sites/{site_id}/vms")
                 for vm in vms_data.get("vms", []):
-                    cfg = vm.get("vmConfig", {})
+                    vm_uri = vm.get("uri", "")
+                    # Fetch individual VM detail for full vmConfig
+                    try:
+                        detail = await self._request("GET", vm_uri)
+                        cfg = detail.get("vmConfig", {})
+                    except Exception:
+                        cfg = vm.get("vmConfig", {})
+
                     ip = ""
                     mac = ""
                     nics = cfg.get("nics", [])
@@ -173,10 +180,14 @@ class FusionComputeAdapter(PlatformAdapter):
                         mac = nics[0].get("mac", "")
                         if not ip or ip == "0.0.0.0":
                             ip = nics[0].get("ipList", "")
-                    cpu_cores = cfg.get("vcpu", {}).get("quantity", None)
-                    memory_mb = cfg.get("memory", {}).get("quantity", None)
+
+                    cpu_data = cfg.get("cpu", {})
+                    mem_data = cfg.get("memory", {})
                     disks = cfg.get("disks", [])
+                    cpu_cores = cpu_data.get("quantity") if isinstance(cpu_data, dict) else None
+                    memory_mb = mem_data.get("quantityMB") if isinstance(mem_data, dict) else None
                     disk_total_gb = sum(d.get("quantityGB", 0) for d in disks) if disks else None
+
                     devices.append({
                         "id": vm.get("urn", ""),
                         "name": vm.get("name", ""),
@@ -188,11 +199,13 @@ class FusionComputeAdapter(PlatformAdapter):
                             "cpu_cores": cpu_cores,
                             "memory_mb": memory_mb,
                             "disk_total_gb": disk_total_gb,
-                            "disk_count": len(disks),
+                            "disk_count": len(disks) if disks else 0,
                             "nic_count": len(nics),
                             "mac_address": mac,
                             "os_type": cfg.get("osType", ""),
                             "vm_id": vm.get("vmId", ""),
+                            "host": vm.get("hostName", ""),
+                            "cluster": vm.get("clusterName", ""),
                         },
                     })
             except Exception as e:

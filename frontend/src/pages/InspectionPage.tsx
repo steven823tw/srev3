@@ -86,6 +86,7 @@ function HealthScoreCircle({ score, size = 140 }: { score: number; size?: number
 // ─── Platform Options ───────────────────────────────────────────
 
 const PLATFORM_OPTIONS = [
+  { label: "FusionCompute", value: "fusioncompute" },
   { label: "vSphere", value: "vsphere" },
   { label: "KVM", value: "kvm" },
   { label: "FusionSphere", value: "fusionsphere" },
@@ -97,6 +98,16 @@ const CATEGORY_OPTIONS = [
   { label: "资源利用", value: "resource" },
   { label: "可用性", value: "availability" },
   { label: "性能", value: "performance" },
+  { label: "CPU", value: "cpu" },
+  { label: "内存", value: "memory" },
+  { label: "存储", value: "storage" },
+  { label: "网络", value: "network" },
+];
+
+const SCOPE_OPTIONS = [
+  { label: "全部平台", value: "all" },
+  { label: "虚拟机集群", value: "cluster" },
+  { label: "单个平台", value: "platform" },
 ];
 
 // ─── Run Status Badge ───────────────────────────────────────────
@@ -127,6 +138,7 @@ export default function InspectionPage() {
   const [showRunModal, setShowRunModal] = useState(false);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedScope, setSelectedScope] = useState<string>("all");
 
   // Filters
   const [resultFilters, setResultFilters] = useState<ResultFilters>({});
@@ -173,11 +185,12 @@ export default function InspectionPage() {
   // ─── Mutations ──────────────────────────────────────────────
 
   const runMutation = useMutation({
-    mutationFn: () => runInspection(selectedPlatforms, selectedCategories),
+    mutationFn: () => runInspection(selectedPlatforms, selectedCategories, selectedScope),
     onSuccess: () => {
       setShowRunModal(false);
       setSelectedPlatforms([]);
       setSelectedCategories([]);
+      setSelectedScope("all");
       queryClient.invalidateQueries({ queryKey: ["inspection-results"] });
       queryClient.invalidateQueries({ queryKey: ["inspection-runs"] });
       queryClient.invalidateQueries({ queryKey: ["inspection-health-score"] });
@@ -457,7 +470,34 @@ export default function InspectionPage() {
       {/* ─── Run Inspection Modal ───────────────────────────────── */}
       <Modal isOpen={showRunModal} onClose={() => setShowRunModal(false)} title="运行巡检" size="md">
         <div className="space-y-5">
-          {/* Platform selection */}
+          {/* Scope selection */}
+          <div>
+            <label className="mb-2 block text-sm font-medium text-gray-700">巡检范围</label>
+            <div className="flex flex-wrap gap-2">
+              {SCOPE_OPTIONS.map((s) => (
+                <button
+                  key={s.value}
+                  onClick={() => setSelectedScope(s.value)}
+                  className={cn(
+                    "rounded-lg border px-3 py-1.5 text-sm transition-colors",
+                    selectedScope === s.value
+                      ? "border-primary-500 bg-primary-50 text-primary-700"
+                      : "border-gray-200 text-gray-600 hover:border-gray-300",
+                  )}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-gray-400">
+              {selectedScope === "all" && "巡检所有已接入平台的全部资源"}
+              {selectedScope === "cluster" && "按虚拟机集群维度巡检"}
+              {selectedScope === "platform" && "选择具体平台进行巡检"}
+            </p>
+          </div>
+
+          {/* Platform selection - only show when scope is 'platform' */}
+          {selectedScope === "platform" && (
           <div>
             <label className="mb-2 block text-sm font-medium text-gray-700">选择平台</label>
             <div className="flex flex-wrap gap-2">
@@ -483,6 +523,7 @@ export default function InspectionPage() {
               ))}
             </div>
           </div>
+          )}
 
           {/* Category selection */}
           <div>

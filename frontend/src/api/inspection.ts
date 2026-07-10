@@ -43,10 +43,12 @@ export interface PaginatedResponse<T> {
 export async function runInspection(
   platforms?: string[],
   categories?: string[],
+  scope?: string,
 ): Promise<InspectionRun> {
   const body: Record<string, unknown> = {};
   if (platforms?.length) body.platforms = platforms;
   if (categories?.length) body.categories = categories;
+  if (scope && scope !== "all") body.scope = scope;
   return httpClient.post<InspectionRun>("/inspection/run", body);
 }
 
