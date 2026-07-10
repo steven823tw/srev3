@@ -149,7 +149,15 @@ export interface CheckResult {
 export interface HealthScore {
   total_score: number
   grade: string
-  platforms: Record<string, { score: number; grade: string }>
+  platforms: Record<string, {
+    score: number
+    grade: string
+    total: number
+    passed: number
+    warnings: number
+    criticals: number
+    errors: number
+  }>
   total_checks: number
   passed: number
   warnings: number

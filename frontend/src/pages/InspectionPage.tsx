@@ -131,10 +131,8 @@ export default function InspectionPage() {
     queryFn: () => getInspectionResults(undefined, {
       latest: useLatest ? true : undefined,
       status: drillDownStatus ?? undefined,
-      limit: 100,
-      offset: (currentPage - 1) * 100,
-      ...(dateFilter === "today" ? { created_after: new Date(new Date().setHours(0,0,0,0)).toISOString() } : {}),
-      ...(dateFilter === "week" ? { created_after: new Date(Date.now() - 7 * 86400000).toISOString() } : {}),
+      page: currentPage,
+      page_size: 50,
     }),
   });
 
@@ -181,30 +179,18 @@ export default function InspectionPage() {
 
   const results = resultsData?.items ?? [];
   const tickets = ticketsData?.items ?? [];
-  const totalPages = Math.ceil((resultsData?.total ?? 0) / 100);
+  const totalPages = Math.ceil((resultsData?.total ?? 0) / 50);
 
-  // Per-group counting from results
-  const groupCounts: Record<string, { total: number; passed: number; warnings: number; criticals: number; errors: number }> = {};
-  for (const r of results) {
-    const unitId = r.check_unit_id ?? "";
-    let group = "其他";
-    if (unitId.startsWith("fc-vm-")) group = "FC 虚拟机";
-    else if (unitId.startsWith("fc-host-")) group = "FC 宿主机";
-    else if (unitId.startsWith("fc-ds-")) group = "FC 存储";
-    else if (unitId.startsWith("vc-vm-")) group = "vSphere 虚拟机";
-    else if (unitId.startsWith("vc-host-")) group = "vSphere 宿主机";
-    else if (unitId.startsWith("vc-ds-")) group = "vSphere 存储";
-
-    if (!groupCounts[group]) groupCounts[group] = { total: 0, passed: 0, warnings: 0, criticals: 0, errors: 0 };
-    groupCounts[group].total++;
-    if (r.status === "pass") groupCounts[group].passed++;
-    else if (r.status === "warning") groupCounts[group].warnings++;
-    else if (r.status === "critical") groupCounts[group].criticals++;
-    else if (r.status === "error") groupCounts[group].errors++;
+  // Per-platform counting from health API (authoritative, not paginated)
+  const h = healthData as HealthScore | undefined;
+  const platformStats = h?.platforms ?? {};
+  const platformLabels: Record<string, string> = {
+    fusioncompute: "FusionCompute",
+    vsphere: "vSphere",
   }
 
   if (healthLoading) {
-    return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>;
+    return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>
   }
 
   const h = healthData as HealthScore | undefined;
@@ -307,17 +293,18 @@ export default function InspectionPage() {
       {/* Per-group counting */}
       {Object.keys(groupCounts).length > 0 && (
         <Card>
-          <h3 className="mb-3 text-sm font-medium text-gray-500">分组统计</h3>
+          <h3 className="mb-3 text-sm font-medium text-gray-500">平台统计</h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {Object.entries(groupCounts).map(([group, counts]) => (
-              <div key={group} className="rounded-lg border border-gray-200 p-3">
-                <p className="text-sm font-medium text-gray-900 mb-2">{group}</p>
+            {Object.entries(platformStats).map(([platform, stats]: [string, any]) => (
+              <div key={platform} className="rounded-lg border border-gray-200 p-3">
+                <p className="text-sm font-medium text-gray-900 mb-2">{platformLabels[platform] ?? platform}</p>
                 <div className="flex items-center gap-3 text-xs">
-                  <span className="text-gray-500">共 {counts.total}</span>
-                  <span className="text-green-600">✓{counts.passed}</span>
-                  {counts.warnings > 0 && <span className="text-yellow-600">⚠{counts.warnings}</span>}
-                  {counts.criticals > 0 && <span className="text-red-600">✕{counts.criticals}</span>}
-                  {counts.errors > 0 && <span className="text-red-600">!{counts.errors}</span>}
+                  <span className="text-gray-500">共 {stats.total ?? 0}</span>
+                  <span className="text-green-600">✓{stats.passed ?? 0}</span>
+                  {(stats.warnings ?? 0) > 0 && <span className="text-yellow-600">⚠{stats.warnings}</span>}
+                  {(stats.criticals ?? 0) > 0 && <span className="text-red-600">✕{stats.criticals}</span>}
+                  {(stats.errors ?? 0) > 0 && <span className="text-red-600">!{stats.errors}</span>}
+                  <span className="text-gray-400 ml-1">({stats.score ?? 0}分)</span>
                 </div>
               </div>
             ))}
