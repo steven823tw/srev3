@@ -270,7 +270,7 @@ export default function InspectionPage() {
               </Button>
             </div>
             {displayResults.length === 0 ? (
-              <EmptyState icon={<CheckCircle className="h-10 w-10" />} title="暂无巡检结果" description='点击右上角"运行巡检"开始' />
+              <EmptyState icon={CheckCircle} title="暂无巡检结果" description='点击右上角"运行巡检"开始' />
             ) : (
               <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
                 <Table columns={resultColumns} data={displayResults} rowKey={(r) => r.id} loading={resultsLoading} />
@@ -298,7 +298,7 @@ export default function InspectionPage() {
         {/* Tickets Tab */}
         {activeTab === "tickets" && (
           tickets.length === 0 ? (
-            <EmptyState icon={<Ticket className="h-10 w-10" />} title="暂无修复工单" description="巡检发现问题时会自动创建工单" />
+            <EmptyState icon={Ticket} title="暂无修复工单" description="巡检发现问题时会自动创建工单" />
           ) : (
             <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
               <Table columns={ticketColumns} data={tickets} rowKey={(t) => t.id} />

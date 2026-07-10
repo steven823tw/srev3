@@ -161,7 +161,7 @@ export default function ResourcesPage() {
       {/* Table */}
       {(!data?.items?.length) ? (
         <EmptyState
-          icon={<Database className="h-10 w-10" />}
+          icon={Database}
           title="没有找到资源"
           description={search ? '尝试调整搜索条件' : '同步平台后资源会自动导入'}
         />

@@ -202,7 +202,7 @@ export default function OperationsPage() {
 
           {/* Operations table */}
           {filtered.length === 0 ? (
-            <EmptyState icon={<Zap className="h-10 w-10" />} title="没有找到操作" description="尝试调整搜索条件" />
+            <EmptyState icon={Zap} title="没有找到操作" description="尝试调整搜索条件" />
           ) : (
             <Table columns={columns} data={filtered} rowKey={(op) => op.id} />
           )}
