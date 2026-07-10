@@ -471,10 +471,10 @@ export default function PlatformsPage() {
       {/* 子标签页 */}
       <Tabs
         tabs={[
-          { key: 'list', label: '平台列表' },
+          { id: 'list', label: '平台列表' },
         ]}
-        activeKey={subTab}
-        onChange={setSubTab}
+        activeTab={subTab}
+        onTabChange={setSubTab}
       />
 
       {/* 内容区 */}

@@ -372,13 +372,13 @@ export default function InspectionPage() {
       <div>
         <Tabs
           tabs={[
-            { key: "results", label: "巡检结果" },
-            { key: "check-units", label: `检查项 (${checkUnits.length})` },
-            { key: "tickets", label: `修复工单 (${tickets.length})` },
-            { key: "trends", label: "趋势分析" },
+            { id: "results", label: "巡检结果" },
+            { id: "check-units", label: `检查项 (${checkUnits.length})` },
+            { id: "tickets", label: `修复工单 (${tickets.length})` },
+            { id: "trends", label: "趋势分析" },
           ]}
-          activeKey={activeTab}
-          onChange={setActiveTab}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
         />
 
         <div className="mt-4">
