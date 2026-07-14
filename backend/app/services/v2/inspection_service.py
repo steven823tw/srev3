@@ -285,10 +285,31 @@ class InspectionService:
             "errors": run.errors,
             "tickets_created": run.tickets_created,
             "health_score": run.health_score,
-            "started_at": run.started_at,
-            "finished_at": run.finished_at,
-            "created_at": run.created_at,
-            "results": check_results,
+            "started_at": run.started_at.isoformat() if run.started_at else None,
+            "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+            "created_at": run.created_at.isoformat() if run.created_at else None,
+            "results": [
+                {
+                    "id": r.id,
+                    "run_id": r.run_id,
+                    "check_unit_id": r.check_unit_id,
+                    "target_type": r.target_type,
+                    "target_id": r.target_id,
+                    "target_name": r.target_name,
+                    "raw_value": r.raw_value,
+                    "parsed_value": r.parsed_value,
+                    "status": r.status,
+                    "reason": r.reason,
+                    "threshold_warn": r.threshold_warn,
+                    "threshold_crit": r.threshold_crit,
+                    "skipped": r.skipped,
+                    "skip_reason": r.skip_reason,
+                    "ticket_id": r.ticket_id,
+                    "duration_ms": r.duration_ms,
+                    "created_at": r.created_at.isoformat() if r.created_at else None,
+                }
+                for r in check_results
+            ],
         }
 
     async def get_check_units(
